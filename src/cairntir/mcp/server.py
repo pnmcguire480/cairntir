@@ -1188,9 +1188,10 @@ def build_server(backend: CairntirBackend) -> Server[Any, Any]:
     host that registered the server without installing a policy file is still
     told that nothing is saved unless it calls ``cairntir_remember``.
     """
-    server: Server[Any, Any] = Server(
-        _SERVER_NAME, version=__version__, instructions=MCP_SERVER_INSTRUCTIONS
-    )
+    server: Server[Any, Any] = Server(_SERVER_NAME, version=__version__)
+    # Set after construction so the constructor call keeps the exact text the
+    # report-sdk-version mutation in scripts/verify_mutations.py targets.
+    server.instructions = MCP_SERVER_INSTRUCTIONS
     update_banner_shown = False
 
     @server.list_tools()
