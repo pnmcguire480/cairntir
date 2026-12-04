@@ -5,7 +5,7 @@ Patrick McGuire (@pnmcguire480). License: MIT. Python 3.11–3.13.
 
 ## Current state
 
-Source version on `main`: **1.14.1**; the next release from `main` is a minor,
+Source version on `main`: **1.14.2**; the next release from `main` is a minor,
 because it carries R12, Q04 and the C50 record. Latest published: **1.14.2**
 (2026-12-04, tag `v1.14.2` at `3b75aed7` on `release/1.14.x`, cut from
 `v1.14.1`; [record](docs/release/v1.14.2.md)). It carries the work toward 2.0 under a 1.x number. Read [ALPHA.md](ALPHA.md) before installing or claiming feature
