@@ -1304,3 +1304,52 @@ def test_handoff_reports_an_empty_wing_honestly(tmp_path: Path, monkeypatch: obj
 
     assert result.exit_code == 0, result.output
     assert "Nothing is recorded" in result.output
+
+
+@pytest.mark.parametrize("status", ["registered", "present"])
+def test_self_heal_registration_reports_a_missing_claude_policy(
+    status: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Connecting Claude without its policy used to leave the store empty unexplained."""
+    from cairntir import cli
+
+    monkeypatch.setattr(cli, "ensure_registered", lambda: status)
+    monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
+
+    cli._self_heal_registration()
+
+    err = capsys.readouterr().err
+    assert "memory policy is not installed" in err
+    assert "cairntir init --host claude --user" in err
+    assert not (tmp_path / ".claude" / "CLAUDE.md").exists()
+
+
+@pytest.mark.parametrize("status", ["checkpoint", "disabled", "no-claude", "failed"])
+def test_self_heal_registration_is_silent_without_a_fresh_registration(
+    status: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from cairntir import cli
+
+    monkeypatch.setattr(cli, "ensure_registered", lambda: status)
+    monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
+
+    cli._self_heal_registration()
+
+    assert capsys.readouterr().err == ""
+
+
+def test_self_heal_registration_is_silent_when_the_policy_is_installed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from cairntir import cli
+    from cairntir.hosts import upsert_marked_policy
+
+    policy = tmp_path / ".claude" / "CLAUDE.md"
+    policy.parent.mkdir()
+    upsert_marked_policy(policy)
+    monkeypatch.setattr(cli, "ensure_registered", lambda: "registered")
+    monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
+
+    cli._self_heal_registration()
+
+    assert capsys.readouterr().err == ""

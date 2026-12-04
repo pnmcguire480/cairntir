@@ -22,7 +22,7 @@ from cairntir import __version__
 from cairntir.config import db_path
 from cairntir.errors import CairntirError, EmbeddingError
 from cairntir.handoff import DEFAULT_BUDGET_CHARS
-from cairntir.hosts import TRANSCRIPT_HOSTS
+from cairntir.hosts import MCP_SERVER_INSTRUCTIONS, TRANSCRIPT_HOSTS
 from cairntir.mcp.backend import CairntirBackend
 from cairntir.memory.embeddings import production_embedding_provider
 from cairntir.memory.store import DrawerStore
@@ -1183,8 +1183,15 @@ def build_server(backend: CairntirBackend) -> Server[Any, Any]:
     ``CAIRNTIR_DISABLE_UPDATE_CHECK`` environment variable. Subsequent
     calls in the same session do not repeat the banner — repetition is
     noise, not signal.
+
+    The handshake carries :data:`~cairntir.hosts.MCP_SERVER_INSTRUCTIONS`, so a
+    host that registered the server without installing a policy file is still
+    told that nothing is saved unless it calls ``cairntir_remember``.
     """
     server: Server[Any, Any] = Server(_SERVER_NAME, version=__version__)
+    # Set after construction so the constructor call keeps the exact text the
+    # report-sdk-version mutation in scripts/verify_mutations.py targets.
+    server.instructions = MCP_SERVER_INSTRUCTIONS
     update_banner_shown = False
 
     @server.list_tools()

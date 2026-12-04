@@ -480,3 +480,39 @@ def test_codex_user_scope_never_shells_out_when_already_correct(tmp_path: Path) 
     assert result.registration == "unchanged"
     assert config.read_text(encoding="utf-8") == before, "config.toml must be untouched"
     assert "approval_mode" in config.read_text(encoding="utf-8")
+
+
+def test_claude_user_policy_notice_names_the_fix_when_policy_is_missing(tmp_path: Path) -> None:
+    """Auto-registration without a policy must not leave an empty store unexplained."""
+    from cairntir.hosts import claude_user_policy_notice
+
+    notice = claude_user_policy_notice(tmp_path)
+
+    assert notice is not None
+    assert "cairntir init --host claude --user" in notice
+    assert str(tmp_path / ".claude" / "CLAUDE.md") in notice
+    # Read only: the notice never creates the policy file it reports missing.
+    assert not (tmp_path / ".claude" / "CLAUDE.md").exists()
+
+
+def test_claude_user_policy_notice_is_silent_once_policy_is_installed(tmp_path: Path) -> None:
+    from cairntir.hosts import claude_user_policy_notice
+
+    policy = tmp_path / ".claude" / "CLAUDE.md"
+    policy.parent.mkdir()
+    upsert_marked_policy(policy)
+
+    assert claude_user_policy_notice(tmp_path) is None
+
+
+def test_claude_user_policy_notice_reports_an_incomplete_block(tmp_path: Path) -> None:
+    from cairntir.hosts import claude_user_policy_notice
+
+    policy = tmp_path / ".claude" / "CLAUDE.md"
+    policy.parent.mkdir()
+    policy.write_text(f"# mine\n{POLICY_BEGIN_MARKER}\npartial\n", encoding="utf-8")
+
+    notice = claude_user_policy_notice(tmp_path)
+
+    assert notice is not None
+    assert "no complete Cairntir policy block" in notice

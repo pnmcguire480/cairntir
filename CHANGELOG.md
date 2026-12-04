@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.14.2] - 2026-12-04
+
+One fix on top of 1.14.1, and no new capability, so it is a patch under the [release policy](docs/release-cadence.md). It is cut from the `v1.14.1` tag on the `release/1.14.x` branch, so the capability added to `main` since then (R12, Q04, the C50 record) is not in it. No database schema change and no reindex. Roadmap unchanged: 26 of 35 items complete, 9 open.
+
+### Fixed
+
+- A connected Cairntir no longer stays silently empty when no memory policy was installed. Running any `cairntir` command registers the MCP server with Claude Code automatically, but only `cairntir init` writes the policy that tells the host to save, and the server's handshake carried no instructions. A host connected that way listed the tools, was never asked to call `cairntir_remember`, and the store kept 0 drawers with no error anywhere. The same gap applied to hosts with no file-backed policy surface at user scope (Cursor, Cline, Copilot CLI, OpenCode). The MCP `initialize` result now carries short memory-first instructions, so every host that honours server instructions is told that nothing is saved unless it calls `cairntir_remember`. When auto-registration connects Claude Code and `~/.claude/CLAUDE.md` has no complete Cairntir policy block, the CLI now says so on stderr and names `cairntir init --host claude --user`; it never writes that file itself. Found on 4 December 2026 on a Linux install whose store had stayed empty for 16 days.
+
 ## [1.14.1] - 2026-11-13
 
 One fix on top of 1.14.0, and no new capability, so it is a patch under the [release policy](docs/release-cadence.md). No database schema change and no reindex. Roadmap unchanged: 26 of 35 items complete, 9 open.
