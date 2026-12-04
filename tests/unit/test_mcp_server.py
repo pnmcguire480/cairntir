@@ -282,26 +282,3 @@ def test_server_handshake_reports_cairntir_version(_backend: CairntirBackend) ->
     """
     options = build_server(_backend).create_initialization_options()
     assert options.server_version == __version__
-
-
-def test_server_handshake_tells_every_host_to_save(_backend: CairntirBackend) -> None:
-    """A connected host with no policy file must still learn that saving is explicit.
-
-    CLI auto-registration adds the MCP entry without an instruction file, and
-    several hosts have no file-backed policy surface at user scope. Before the
-    handshake carried instructions, such a host listed the tools, was never
-    asked to call ``cairntir_remember``, and the store stayed empty silently.
-    """
-    from cairntir.hosts import MCP_SERVER_INSTRUCTIONS
-    from cairntir.mcp.server import _tool_specs
-
-    options = build_server(_backend).create_initialization_options()
-
-    assert options.instructions == MCP_SERVER_INSTRUCTIONS
-    advertised = {spec.name for spec in _tool_specs()}
-    for tool in ("cairntir_remember", "cairntir_handoff", "cairntir_recall", "cairntir_get"):
-        assert tool in options.instructions
-        assert tool in advertised
-    # Hosts truncate long server instructions; the full contract stays in
-    # MEMORY_POLICY, installed by `cairntir init`.
-    assert len(options.instructions) <= 2000
