@@ -5,8 +5,10 @@ Patrick McGuire (@pnmcguire480). License: MIT. Python 3.11–3.13.
 
 ## Current state
 
-Source version: **1.14.1**, published on 2026-11-14 from tag `v1.14.1` at
-`f93ff728`; see the [release record](docs/release/v1.14.1.md). It carries the work toward 2.0 under a 1.x number. Read [ALPHA.md](ALPHA.md) before installing or claiming feature
+Source version on `main`: **1.14.1**; the next release from `main` is a minor,
+because it carries R12, Q04 and the C50 record. Latest published: **1.14.2**
+(2026-12-04, tag `v1.14.2` at `3b75aed7` on `release/1.14.x`, cut from
+`v1.14.1`; [record](docs/release/v1.14.2.md)). It carries the work toward 2.0 under a 1.x number. Read [ALPHA.md](ALPHA.md) before installing or claiming feature
 readiness; it defines the supported preview and every remaining release gate.
 Use a separate virtual environment, disposable store and pilot vault.
 
@@ -88,7 +90,21 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-11-18 (Obsidian test results link)
+## Last Session - 2026-12-04 (1.14.2 published; CI false failures)
+
+A Linux install of 1.14.1 held 0 drawers for 16 days: CLI auto-registration
+connects Claude Code without a policy file, and the MCP handshake carried no
+instructions, so the host never called `cairntir_remember`. #190 adds handshake
+instructions and a CLI notice. On the maintainer's choice ("1.14.2 from
+v1.14.1") it shipped as 1.14.2 from `release/1.14.x` (#191), published on the
+maintainer's word "publish"; the [record](docs/release/v1.14.2.md) has the run,
+hashes and fresh-install check. Both pull requests also lock wcmatch 11.2 for
+GHSA-53pm-wgxf-c6qf. #192 addresses false CI failure emails: macOS 3.12 only in
+routine runs (the maintainer's choice), the full matrix on release branches, the
+weekly schedule and manual runs; the package gate skips cancelled runs; CodeQL
+is pinned to the v3.39.5 commit so Dependabot stops failing.
+
+## Previous Session - 2026-11-18 (Obsidian test results link)
 
 Linked the public [Obsidian plugin test report](https://github.com/pnmcguire480/cairntir/discussions/182#discussioncomment-19711541)
 from the README beside the showcase and setup guide. The report includes tested
