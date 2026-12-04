@@ -39,6 +39,7 @@ from cairntir.hosts import (
     HostConfigurationError,
     HostName,
     HostScope,
+    claude_user_policy_notice,
     configure_host,
     inspect_host,
     upsert_marked_policy,
@@ -361,6 +362,29 @@ def _open_store(
 _startup_grant: str | None = None
 
 
+def _self_heal_registration() -> None:
+    """Ensure the user-scope MCP entry and say when its memory policy is missing.
+
+    Auto-registration connects Claude Code to the server but never writes an
+    instruction file. Left unsaid, the host sees the tools, is never asked to
+    save, and the store stays empty with no error. The notice is printed only
+    when this call registered or first confirmed the entry, so the checkpoint
+    fast path stays silent.
+    """
+    if ensure_registered() not in {"registered", "present"}:
+        return
+    try:
+        notice = claude_user_policy_notice(Path.home())
+    except (OSError, RuntimeError) as exc:
+        typer.echo(
+            f"cairntir: could not check the Claude memory policy: {type(exc).__name__}: {exc}",
+            err=True,
+        )
+        return
+    if notice is not None:
+        typer.echo(notice, err=True)
+
+
 @app.callback(invoke_without_command=True)
 def _root(ctx: typer.Context) -> None:
     """Show a one-line status banner when invoked with no subcommand.
@@ -422,7 +446,7 @@ def _root(ctx: typer.Context) -> None:
     # MCP entry. Uninstalling the package removes the
     # ``cairntir-mcp`` console script and Claude Code surfaces the
     # missing command — the FALSE state is visible by construction.
-    ensure_registered()
+    _self_heal_registration()
     # Spawn the background PyPI check so the next invocation sees the
     # latest-version cache. The current process prints whatever the
     # previous check already wrote.
@@ -941,7 +965,7 @@ def handoff_cmd(
     """
     read_only = task is not None or resume or task_id is not None
     if not read_only:
-        ensure_registered()
+        _self_heal_registration()
         maybe_check_in_background()
         ctx.call_on_close(_print_update_banner)
     if not (db_path(create=False) if read_only else db_path()).exists():
