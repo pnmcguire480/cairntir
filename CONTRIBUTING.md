@@ -42,7 +42,11 @@ uv run python scripts/verify_package.py --wheel dist/cairntir-<version>-py3-none
 ```
 
 The release-tag and dependency-advisory gates need network access to PyPI. Model-backed evaluation
-may download weights. CI covers Linux, macOS, and Windows on Python 3.11–3.13.
+may download weights. CI covers Linux, macOS, and Windows on Python 3.11–3.13:
+Linux and Windows on all three versions in every run, macOS on 3.12 in routine
+runs and on all three for release branches, release-candidate pull requests,
+the weekly scheduled run and manual runs. GitHub's macOS arm64 runners are
+often unavailable, and a job that is never acquired fails the whole run.
 The coverage floor is 87% of the configured statement-and-branch surface,
 set by the maintainer on 9 November 2026 with 90% still owed;
 thin transport entrypoints retain their existing exclusions. The
@@ -51,12 +55,12 @@ evidence behind this gate. Do not add exclusions to improve the number.
 Six-place threshold precision prevents a result such as 86.96% from passing as 87%.
 
 On pull requests CI runs the same `not slow` suite as parallel parts so the
-wait is shorter: the core set on all nine platforms, and `tests/acceptance` as
+wait is shorter: the core set on every platform in the matrix above, and `tests/acceptance` as
 three parts on Linux / Python 3.12. `scripts/check_ci_partition.py` fails the
 run if the parts miss or repeat any test, and the coverage floor is enforced on
-their combined data. Pushes to `main` and manual CI runs still run the complete
-suite in one step on every platform, and the release workflow runs it before
-publishing.
+their combined data. Pushes to `main` and `release/**`, the weekly run and manual
+runs still run the complete suite in one step on every platform in the matrix,
+and the release workflow runs it on Linux before publishing.
 Subprocess coverage includes SQLite helpers; installed CLI/MCP verification also
 checks the excluded transport entrypoints directly.
 

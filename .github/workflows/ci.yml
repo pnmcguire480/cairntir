@@ -2,9 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "release/**"]
+  # Weekly full-matrix run, including macOS on every supported Python.
+  schedule:
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 concurrency:
@@ -84,6 +87,11 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.11", "3.12", "3.13"]
+        # GitHub's macOS arm64 runners are often unavailable, and a job that is
+        # never acquired fails the whole run. Routine pull requests and pushes
+        # test macOS on 3.12 only. Release branches, release-candidate pull
+        # requests, the weekly schedule and manual runs keep the full matrix.
+        exclude: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/release/') || startsWith(github.head_ref, 'release/') || startsWith(github.base_ref, 'release/')) && '[]' || '[{"os":"macos-latest","python":"3.11"},{"os":"macos-latest","python":"3.13"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -328,7 +336,9 @@ jobs:
 
   package-gate:
     name: Build Package
-    if: always()
+    # Not when the run was cancelled (a newer push supersedes it): a cancelled
+    # run should report as cancelled, not as a failed package build.
+    if: ${{ !cancelled() }}
     needs: build
     runs-on: ubuntu-latest
     steps:
