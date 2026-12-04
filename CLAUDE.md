@@ -5,8 +5,10 @@ Patrick McGuire (@pnmcguire480). License: MIT. Python 3.11–3.13.
 
 ## Current state
 
-Source version: **1.14.1**, published on 2026-11-14 from tag `v1.14.1` at
-`f93ff728`; see the [release record](docs/release/v1.14.1.md). It carries the work toward 2.0 under a 1.x number. Read [ALPHA.md](ALPHA.md) before installing or claiming feature
+Source version on `release/1.14.x`: **1.14.2**, prepared on 2026-12-04 and
+**not published**; see its [release record](docs/release/v1.14.2.md). The latest
+published release is **1.14.1** (2026-11-14, tag `v1.14.1` at `f93ff728`;
+[record](docs/release/v1.14.1.md)). It carries the work toward 2.0 under a 1.x number. Read [ALPHA.md](ALPHA.md) before installing or claiming feature
 readiness; it defines the supported preview and every remaining release gate.
 Use a separate virtual environment, disposable store and pilot vault.
 
@@ -88,7 +90,19 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-11-14 (1.14.1 published)
+## Last Session - 2026-12-04 (1.14.2 prepared on release/1.14.x)
+
+A Linux install of 1.14.1 held 0 drawers from 18 November to 4 December: CLI
+auto-registration added the Claude MCP entry, no policy file was installed, and
+the MCP handshake carried no instructions, so the host never called
+`cairntir_remember`. #190 fixes it on `main` (handshake instructions and a CLI
+notice). The maintainer chose "1.14.2 from v1.14.1", so `release/1.14.x` starts
+at the tag, carries #190's two commits and #178's documentation, and CI now also
+runs for `release/**`. A real stdio handshake on an isolated store returned no
+instructions from installed 1.14.1 and 1,064 characters from the fix.
+Publication still needs the maintainer's explicit yes after the merge.
+
+## Previous Session - 2026-11-14 (1.14.1 published)
 
 [1.14.1](https://github.com/pnmcguire480/cairntir/releases/tag/v1.14.1) is on PyPI and GitHub from tag `v1.14.1` at `f93ff728`, never moved, on the maintainer's word "Publish 1.14.1." Release run 43557426753 passed on its first attempt: 3,088 tests passed, coverage 87.87%. A fresh install from PyPI reports 1.14.1 and a first `cairntir audience capture` on an existing store saves revision 1. PR175 (R12, Q04, C50 record) is green and unmerged; it adds capability and belongs to the next minor. The evaluator has not rerun against 1.14.1.
 
