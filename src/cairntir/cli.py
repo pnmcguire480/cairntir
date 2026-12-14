@@ -23,6 +23,7 @@ from cairntir.cost import run_context_demo
 from cairntir.errors import (
     BackupError,
     CairntirError,
+    ConfigError,
     EmbeddingError,
     MCPError,
     MemoryStoreError,
@@ -2690,7 +2691,29 @@ def init_cmd(
 
     if failures:
         raise typer.Exit(code=1)
+    _warn_if_embedding_model_unavailable()
     typer.echo("restart the configured agent host(s) so they reload MCP and policy settings.")
+
+
+def _warn_if_embedding_model_unavailable() -> None:
+    """Say so when a registered host could not use memory yet.
+
+    Registration succeeds without the embedding model, and the server a host
+    starts never downloads it. This reads the local cache only: it downloads
+    nothing and writes nothing.
+    """
+    try:
+        embedding_space_id(production_embedding_provider())
+    except (EmbeddingError, ConfigError) as exc:
+        typer.echo(
+            "cairntir: registered, but the embedding model is not available yet, "
+            f"so a host cannot use memory: {exc}",
+            err=True,
+        )
+        typer.echo(
+            "cairntir: run `cairntir setup` once with network access to fetch and check it.",
+            err=True,
+        )
 
 
 def _setup_smoke_test() -> None:
@@ -2879,6 +2902,14 @@ def setup_cmd(
     except MemoryStoreError as exc:
         _emoji_fail(f"could not initialize store: {exc}")
         raise typer.Exit(code=1) from exc
+    except EmbeddingError as exc:
+        # A new store cannot be created without the embedding model.
+        _emoji_fail(f"could not initialize store: the embedding model is unavailable: {exc}")
+        _emoji_tip(
+            "host registration above is already saved, but those hosts cannot use "
+            "memory yet. Fix the model error, then run `cairntir setup` again."
+        )
+        raise typer.Exit(code=1) from exc
     _emoji_ok(f"store ready at {db_path()}")
 
     # ---- Step 7: pre-warm the production embedder ------------------------
@@ -2906,7 +2937,7 @@ def setup_cmd(
     _emoji_step(8, total, "Smoke test: local write + read by ID")
     try:
         _setup_smoke_test()
-    except (MemoryStoreError, RuntimeError) as exc:
+    except (MemoryStoreError, EmbeddingError, RuntimeError) as exc:
         _emoji_fail(f"smoke test failed: {exc}")
         raise typer.Exit(code=1) from exc
     _emoji_ok("local write + read round-trip passed")

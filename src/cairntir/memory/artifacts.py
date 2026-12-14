@@ -6,6 +6,7 @@ import copy
 import hashlib
 import importlib.metadata
 import json
+import re
 import stat
 from pathlib import Path
 from typing import Any
@@ -32,16 +33,48 @@ def _asset_path(value: object) -> str:
     return value
 
 
-def _file_entry(root: Path, name: str) -> dict[str, Any]:
+_SHARED_BLOB_NAME = re.compile(r"[0-9a-f]{64}")
+
+
+def _is_shared_blob(path: Path, cache: Path) -> bool:
+    """Whether resolved ``path`` is an entry of the cache-wide Hugging Face blob store.
+
+    Newer ``huggingface_hub`` releases keep large files once per cache, at
+    ``<cache>/blobs/<first two hex digits>/<64 hex digits>``, and point each
+    repository's own blob at that entry. Only that exact shape is accepted, so
+    another repository's ``blobs`` directory stays outside the model directory.
+    Where a blob is stored is no part of the identity: the bytes are hashed.
+    ``cache`` is already resolved. The store must be the real directory
+    ``<cache>/blobs``, not a link to some other directory.
+    """
+    store = cache / "blobs"
+    if store.resolve() != store or not path.is_relative_to(store):
+        return False
+    parts = path.relative_to(store).parts
+    return (
+        len(parts) == 2
+        and _SHARED_BLOB_NAME.fullmatch(parts[1]) is not None
+        and parts[0] == parts[1][:2]
+    )
+
+
+def _file_entry(root: Path, name: str, cache: Path | None = None) -> dict[str, Any]:
     try:
         roots = [root]
         repository = root.parent.parent
-        if root.parent.name == "snapshots" and repository.name.startswith("models--"):
+        hub_snapshot = root.parent.name == "snapshots" and repository.name.startswith("models--")
+        if hub_snapshot:
             blobs = (repository / "blobs").resolve()
             if blobs.is_relative_to(repository):
                 roots.append(blobs)
         path = (root / name).resolve()
-        if not any(path.is_relative_to(allowed) for allowed in roots):
+        shared = (
+            hub_snapshot
+            and cache is not None
+            and repository.parent == cache
+            and _is_shared_blob(path, cache)
+        )
+        if not shared and not any(path.is_relative_to(allowed) for allowed in roots):
             raise EmbeddingError(f"embedding asset escapes its model directory: {name}")
         if not stat.S_ISREG(path.stat().st_mode):
             raise EmbeddingError(f"embedding asset is not an ordinary file: {name}")
@@ -122,7 +155,7 @@ class PinnedArtifacts:
         missing: MissingArtifactsError | None = None
         for name in names:
             try:
-                entries.append(_file_entry(self.root, name))
+                entries.append(_file_entry(self.root, name, self.cache))
             except MissingArtifactsError as exc:
                 # Absence must not mask a later invalid path/type in this snapshot.
                 missing = exc
@@ -154,5 +187,5 @@ class PinnedArtifacts:
     def verify(self) -> None:
         """Rehash immediately before loading, without resolving mutable refs again."""
         for entry in self._manifest["files"]:
-            if _file_entry(self.root, entry["path"]) != entry:
+            if _file_entry(self.root, entry["path"], self.cache) != entry:
                 raise EmbeddingError(f"pinned embedding asset changed: {entry['path']}")

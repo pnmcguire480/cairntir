@@ -1272,6 +1272,45 @@ def build_server(backend: CairntirBackend) -> Server[Any, Any]:
     return server
 
 
+_UNAVAILABLE_INSTRUCTIONS_LIMIT: Final = 2000
+
+
+def build_unavailable_server(reason: str) -> Server[Any, Any]:
+    """Build a server that completes the handshake and reports why memory is unavailable.
+
+    A new store needs the embedding model before it can be created. When the
+    model is missing or fails validation, exiting before the handshake leaves
+    the host with a closed connection and no cause. This server lists the same
+    tools and answers every call with the cause and the command that fixes it.
+    It opens no store and saves nothing.
+    """
+    guidance = (
+        "Cairntir memory is not available. Nothing was read or saved. "
+        "Run `cairntir setup` in a terminal, then restart this host's Cairntir server."
+    )
+    notice = f"{guidance} Cause: {reason}"
+    # Keyword form: scripts/verify_mutations.py targets the positional
+    # construction in build_server and requires it to occur exactly once.
+    server: Server[Any, Any] = Server(name=_SERVER_NAME, version=__version__)
+    # Hosts truncate long instructions, so the fix comes first and the cause is
+    # bounded here. Every tool call carries the cause in full.
+    server.instructions = notice[:_UNAVAILABLE_INSTRUCTIONS_LIMIT]
+
+    @server.list_tools()
+    async def _list() -> list[types.Tool]:
+        return _tool_specs()
+
+    # Arguments are not validated: no schema error may hide the cause.
+    @server.call_tool(validate_input=False)
+    async def _call(name: str, arguments: dict[str, Any]) -> types.CallToolResult:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"[cairntir error] {notice}")],
+            isError=True,
+        )
+
+    return server
+
+
 def _format_validation_error(exc: ValidationError) -> str:
     """Render a pydantic ValidationError as one short user-facing line.
 
@@ -1358,17 +1397,28 @@ async def _amain(*, host: str = "unknown", model: str = "unknown") -> None:
         maybe_check_in_background()
         _trace("update check spawned")
 
-    store = DrawerStore(
-        db_path(),
-        production_embedding_provider(),
-        automatic_backups=token is None,
-        provenance=WriteProvenance.create(
-            host=host,
-            capture_path="mcp",
-            trust=TrustLevel.AGENT_GENERATED,
-            model=model,
-        ),
-    )
+    try:
+        store = DrawerStore(
+            db_path(),
+            production_embedding_provider(),
+            automatic_backups=token is None,
+            provenance=WriteProvenance.create(
+                host=host,
+                capture_path="mcp",
+                trust=TrustLevel.AGENT_GENERATED,
+                model=model,
+            ),
+        )
+    except EmbeddingError as exc:
+        # A scoped session keeps failing closed: its grant was validated
+        # against a store this process could not open.
+        if token is not None:
+            raise
+        _trace(f"store unavailable; serving the reason instead: {exc}")
+        unavailable = build_unavailable_server(str(exc))
+        async with stdio_server() as (read, write):
+            await unavailable.run(read, write, unavailable.create_initialization_options())
+        return
     if token is not None:
         try:
             # The facade implements permitted store operations and denies every other access.

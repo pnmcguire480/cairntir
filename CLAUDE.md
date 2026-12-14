@@ -88,7 +88,24 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-11-18 (Obsidian test results link)
+## Last Session - 2026-12-11 (first-run delivery fixes)
+
+Three fixes for a first run, under Unreleased: issue 186, where a fresh install
+refused its own model because newer `huggingface_hub` keeps large files at
+`<cache>/blobs/<2 hex>/<64 hex>`; the MCP server closing the connection before
+the handshake when a new store has no usable model; and `setup` and `init` not
+reporting that. Issue 186 was reproduced with real symbolic links under WSL:
+the previous `artifacts.py` fails with the reported error and the fix passes
+eight cases, including the refusals. A real download with the affected
+`huggingface_hub` was not run. An independent review confirmed seven findings,
+all fixed. On Windows with Python 3.13, the source suite gave 1,981 passed, 11
+skipped (no symbolic-link privilege) and 1 failed; that test,
+`test_stop_drains_inference_and_restart_finishes_retained_work`, passed three
+reruns alone. Lint, format, strict types, the seam, silent-exception and link
+checks, and `verify_mutations.py` passed. Coverage and the wider acceptance
+tests were not run locally. No dependency or schema changed.
+
+## Previous Session - 2026-11-18 (Obsidian test results link)
 
 Linked the public [Obsidian plugin test report](https://github.com/pnmcguire480/cairntir/discussions/182#discussioncomment-19711541)
 from the README beside the showcase and setup guide. The report includes tested
