@@ -93,6 +93,32 @@ def test_cannot_republish_a_partially_visible_discovery(db):
     assert "Withdrawn advice" not in limited.handoff(wing="demo", task="advice")
 
 
+def test_correction_of_a_source_withholds_its_lesson_even_when_correction_is_private(db):
+    b = CairntirBackend(db)
+    b.remember(wing="demo", room="build", content="Initial timing observation")
+    b.discover(
+        wing="demo",
+        title="Prefer the fast path",
+        summary="The trial finished early",
+        novelty="user",
+        evidence_ids=[1],
+        state="candidate",
+    )
+    token = issue_grant(
+        db,
+        scopes=[{"wing": "demo", "rooms": ["build", "discoveries"]}],
+        capabilities=["read"],
+    )
+    reader = CairntirBackend(bind_grant(db, token))
+    assert "Prefer the fast path" in reader.handoff(wing="demo")
+    db.add(Drawer(wing="demo", room="private", content="Private timer error", supersedes_id=1))
+    assert "Prefer the fast path" not in b.handoff(wing="demo")
+    rendered = reader.handoff(wing="demo")
+    assert "Prefer the fast path" not in rendered
+    assert "Private timer error" not in rendered
+    assert "Prefer the fast path" in json.loads(b.get(drawer_id=2))["content"]
+
+
 def test_malformed_discovery_does_not_disable_ordinary_brief(db):
     b = CairntirBackend(db)
     b.remember(wing="demo", room="build", content="Independent fact")

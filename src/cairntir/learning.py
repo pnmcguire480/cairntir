@@ -763,41 +763,32 @@ def brief_discoveries(
     store: DrawerStore, wing: str, *, limit: int | None = 5
 ) -> tuple[list[Drawer], str | None]:
     """Select current evidence for automatic context, never an old approval."""
-    from cairntir.access import AccessDenied, ScopedStore
+    from cairntir.access import AccessDenied
     from cairntir.derivation import derivation_status, is_withheld
 
     if not store.list_by(wing=wing, room=DISCOVERY_ROOM, limit=1):
         return [], None
-    if isinstance(store, ScopedStore):
-        try:
-            store._authorize_complete_wing(wing)
-        except AccessDenied:
-            return [], "Discoveries withheld because the full revision history is unavailable."
-
     now = datetime.now(UTC)
 
     def usable(key: int) -> Drawer | None:
-        drawer = store.reference_drawer(key)
-        if drawer is None or drawer.wing != wing or drawer.layer is Layer.DEEP:
+        # A filtered scan can hide a withdrawal. Ask for the whole family of
+        # this particular record, including expired and out-of-scope successors.
+        try:
+            family = store.reference_family(key)
+        except AccessDenied:
             return None
-        receipt = store.get_provenance(key)
-        if receipt is None or _exclusions((drawer, receipt), now):
+        if len(family) != 1:
+            return None
+        drawer, receipt = family[0]
+        if drawer.id != key or drawer.wing != wing or drawer.layer is Layer.DEEP:
+            return None
+        if _exclusions((drawer, receipt), now):
             return None
         return None if is_withheld(derivation_status(store, key)) else drawer
 
     try:
-        # Even a successor whose visibility has expired supersedes the old text.
-        replaced = {
-            row.supersedes_id
-            for row in store.list_by(
-                wing=wing, room=DISCOVERY_ROOM, limit=None, include_expired=True
-            )
-            if is_discovery(row)
-        }
         selected: list[Drawer] = []
         for item in list_discoveries(store, wing=wing, active_only=True, limit=None):
-            if item.drawer_id in replaced:
-                continue
             leaf = usable(item.drawer_id)
             if (
                 leaf is not None
@@ -807,6 +798,8 @@ def brief_discoveries(
                 selected.append(leaf)
                 if len(selected) == limit:
                     break
+    except AccessDenied:
+        return [], "Discoveries withheld because the full revision history is unavailable."
     except (MemoryStoreError, ValueError) as exc:
         return [], f"Discoveries withheld pending a ledger check ({type(exc).__name__})."
     return selected, None

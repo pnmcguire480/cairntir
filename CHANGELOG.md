@@ -16,6 +16,8 @@
 
 ### Fixed
 
+- A read grant can surface a discovery when its evidence and revision history are visible. A hidden withdrawal or source correction suppresses the affected lesson without hiding unrelated lessons.
+
 - Large texts no longer force all neighboring inputs into the same padded FastEmbed inference batch. Chunk boundaries and stored embedding identity are unchanged.
 - Handoffs and session briefs check discovery revisions before surfacing them. Settling a withheld prediction can no longer copy its claim into an ordinary observation. Session-start discoveries now share the content budget.
 - Calibration checks contradictions across the complete visible wing. The audit reports when more than 100 essential drawers exist. Windows snapshot subprocesses no longer inherit the MCP input stream.

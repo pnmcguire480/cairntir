@@ -102,6 +102,12 @@ The archived S retrieval receipt was rechecked. Full calibrated S and M,
 judged QA, independent reproduction and repository-wide qualification remain open.
 No stable release or schema change.
 
+The first preview CI run found a missing authorized discovery and an outdated
+status snapshot fixture. Startup, handoff and task briefs now verify each
+lesson and its evidence against complete successor histories. The original
+status packet remains pinned. Its transport checks now exercise safe-path mode,
+isolated input and a real snapshot alongside the failure controls.
+
 ## 2026-12-15 (memory pilot)
 
 This branch is a pilot based on 85868b33. The source version stays at 1.14.1.
