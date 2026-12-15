@@ -88,7 +88,21 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-12-15 (memory pilot)
+## Last Session - 2026-12-15 (connected preview)
+
+See the [preview workflow guide](docs/research/v2-workflows.html) and
+[example brief](examples/ideation/index.html). A production embedding run reopened
+the same 21 ranked angles, three channel drafts, outline and actions across 27
+vault files. Long spans now run in smaller batches without changing the index.
+The live synthetic notebook refresh retained four current sources after two
+replacements. A local spoken lesson followed Cairntir into the MCP Python SDK.
+The answer path passed replay and cross-learner isolation checks with synthetic
+responses. Authenticated learner results and ten field outcomes remain open.
+The archived S retrieval receipt was rechecked. Full calibrated S and M,
+judged QA, independent reproduction and repository-wide qualification remain open.
+No stable release or schema change.
+
+## 2026-12-15 (memory pilot)
 
 This branch is a pilot based on 85868b33. The source version stays at 1.14.1.
 The standard 22-tool server now surfaces prediction evidence and current

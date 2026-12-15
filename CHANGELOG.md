@@ -4,6 +4,9 @@
 
 ### Added
 
+- The [v2 preview guide](docs/research/v2-workflows.html) connects audience evidence, ranked ideas, three channel drafts, an outline and linked actions. `cairntir ideation show` rechecks saved evidence before reopening a draft.
+- `study-check` compares observed notebook identities against the current export. `study-code` builds a local audio lesson and quiz. `study-answer` records attributed answers and routes reviewed scores into CodeGlass.
+- `pilot-review` connects redacted field reports to a separate review ledger. LongMemEval tooling checks full retrieval receipts, comparison settings and separately measured belief weights.
 - Ordinary recall, get and handoff can show the outcome of a prediction. Open repeats can show prior results for the same claim in the same room. Scored settlements surface repeated outcomes and counterexamples without writing a rule. The discovery scan can save a candidate for review.
 - An opt-in read-only MCP profile exposes search and bounded multi-step plans through `cairntir-mcp --code-mode`. See the [local comparison and usage guide](docs/research/code-mode.html).
 - A direct README link to the Obsidian plugin test results and reproduction checklist, with an invitation to test your own setup and report results.
@@ -13,6 +16,7 @@
 
 ### Fixed
 
+- Large texts no longer force all neighboring inputs into the same padded FastEmbed inference batch. Chunk boundaries and stored embedding identity are unchanged.
 - Handoffs and session briefs check discovery revisions before surfacing them. Settling a withheld prediction can no longer copy its claim into an ordinary observation. Session-start discoveries now share the content budget.
 - Calibration checks contradictions across the complete visible wing. The audit reports when more than 100 essential drawers exist. Windows snapshot subprocesses no longer inherit the MCP input stream.
 - A connected Cairntir no longer stays silently empty when no memory policy was installed. Running any `cairntir` command registers the MCP server with Claude Code automatically, but only `cairntir init` writes the policy that tells the host to save, and the server's handshake carried no instructions. A host connected that way listed the tools, was never asked to call `cairntir_remember`, and the store kept 0 drawers with no error anywhere. The same gap applied to hosts with no file-backed policy surface at user scope (Cursor, Cline, Copilot CLI, OpenCode). The MCP `initialize` result now carries short memory-first instructions, so every host that honours server instructions is told that nothing is saved unless it calls `cairntir_remember`. When auto-registration connects Claude Code and `~/.claude/CLAUDE.md` has no complete Cairntir policy block, the CLI now says so on stderr and names `cairntir init --host claude --user`; it never writes that file itself. Found on 4 December 2026 on a Linux install whose store had stayed empty for 16 days.

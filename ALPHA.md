@@ -1,5 +1,10 @@
 # Cairntir 1.14.1: the work toward 2.0
 
+**Preview checkout update · 15 December 2026.** The [workflow guide](docs/research/v2-workflows.html)
+covers host-authored ideation, notebook inventory checks, spoken Python lessons,
+CodeGlass returns and pilot triage. These changes are available in this checkout.
+The release record below describes the published 1.14.1 package.
+
 Version 1.14.1 continues publishing the work toward 2.0 on PyPI, begun with 1.13.0, so it can be used and tested while the rest of the roadmap is finished. It is not the completed 2.0 release: 2.0.0 is reserved for the finished roadmap. Earlier builds of this work were GitHub-only previews numbered 2.0.0a1 to 2.0.0a4, and the 1.13 and 1.14 releases replace them. Some features below are still experimental and say so.
 
 ## Install or upgrade

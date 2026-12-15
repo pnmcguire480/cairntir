@@ -1,5 +1,10 @@
 # Cairntir
 
+**Try the v2 preview.** [Join the ten-person field test](https://github.com/pnmcguire480/cairntir/issues/198)
+or open the [connected workflow guide](docs/research/v2-workflows.html) in your downloaded checkout.
+Start with two short sessions in a disposable store. The preview also includes a
+source-linked coding lesson and a complete audience-to-outline example.
+
 > **1.14.1 carries the work toward 2.0:** [feature status and limits](ALPHA.md). Upgrading from 1.12 or earlier? Semantic search and saving stop until you run one reindex command; read the [upgrade guide](docs/embedding-artifacts.md) first. 2.0.0 is reserved for the finished roadmap.
 
 Persistent, local-first memory for AI coding agents. Claude Code, Codex,

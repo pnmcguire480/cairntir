@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cairntir · Connected workflows in the v2 preview</title>
+<style>
+:root{--ink:#132d32;--teal:#116456;--paper:#f3f4ee;--edge:#cbd5cc}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.62 system-ui,sans-serif}
+main,header>div{width:min(63rem,92%);margin:auto}header{padding:clamp(2rem,6vw,5rem) 0;background:#102f33;color:#fbfcf7}
+h1,h2{font:normal clamp(2.2rem,6vw,4.6rem)/1.04 Georgia,serif;letter-spacing:-.035em;margin:1rem 0}
+h2{font-size:clamp(1.75rem,4vw,2.65rem)}h3{font-size:1.15rem;margin:1.8rem 0 .3rem}
+header p{font-size:1.2rem;max-width:43rem;color:#cfdfd7}p{max-width:48rem;margin:.6rem 0 1rem}
+b,small{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);font-weight:750}header small{color:#9fe3c2}
+nav{display:flex;flex-wrap:wrap;gap:.6rem 1.5rem;padding:1.25rem 0;border-bottom:1px solid var(--edge)}
+a{font-weight:650;color:var(--teal);text-underline-offset:4px}a:hover{color:#99430e}a:focus-visible,summary:focus-visible{outline:3px solid #bf6a24;outline-offset:5px}
+section{padding:2rem 0;border-bottom:1px solid var(--edge)}article{background:white;border-radius:.55rem;padding:1.2rem;border:1px solid var(--edge)}
+pre{background:#17363b;color:#f2faf1;padding:1rem;border-radius:.4rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.91rem}
+code{font: .93em/1.55 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.8rem;margin:1.5rem 0}
+strong{font-weight:700}.hold{color:#864218}summary{color:#175c52;font-weight:650;cursor:pointer}
+aside{border-left:4px solid #b2632c;padding:.4rem 1rem;background:#fff7e7;max-width:50rem}
+footer{padding:1.5rem 0 4rem}li{margin-bottom:.6rem}
+</style>
+<header><div><small>Cairntir &nbsp; / &nbsp; v2 preview</small>
+<h1>Pick up where you left off.</h1>
+<p>Reopen an idea, follow a call across two projects or test a prediction. Each workflow keeps a path back to the evidence you started with.</p>
+</div></header>
+<main>
+<nav><a href="#start">Start here</a><a href="#draft">Create a draft</a><a href="#study">Study your code</a><a href="#pilot">Join the ten</a><a href="#proof">Evidence</a></nav>
+<section id="start"><b>Five minutes &nbsp; / &nbsp; Isolated trial</b><h2>Give a decision a second look</h2>
+<p>Use a separate preview checkout with Python 3.12 and uv. Run the same command twice from its root. The first run saves an example. The second checks what survived. The first model download needs a network connection.</p>
+<pre>uv run --locked --no-dev --python 3.12 python scripts/try_memory.py</pre>
+<p>The trial uses a dedicated store. Keep real projects, credentials and personal memories out of the pilot. For the read-only profile, see the <a href="code-mode.html">memory and restart guide</a>.</p>
+<aside>PyPI still serves the stable 1.x line. The commands here use this preview checkout. Run them in a disposable environment with a separate <code>CAIRNTIR_HOME</code>.</aside>
+</section>
+<section id="draft"><b>I02 &nbsp; / &nbsp; I03 &nbsp; / &nbsp; I05</b>
+<h2>Turn one brief into a production plan</h2>
+<p>Try the supplied review handoff example. Create an empty <code>review-vault</code> directory. The first command follows the highest-ranked idea through the whole workflow. The second reloads the result without the original host response files.</p>
+<pre>uv run --locked cairntir ideation run --store review.db --vault review-vault --wing demo --brief examples/ideation/brief.json --responses examples/ideation/responses --use-provisional
+uv run --locked cairntir ideation show --store review.db --vault review-vault --wing demo</pre>
+<div class="grid">
+<article><b>01 &nbsp; Rank</b><p>Check the inferred audience and evidence, then inspect 21 distinct angles, their scores and the reasons behind each score.</p></article>
+<article><b>02 &nbsp; Adapt</b><p>Compare the community discussion, newsletter and short video. Follow each draft to the selected idea and inspect assumptions.</p></article>
+<article><b>03 &nbsp; Produce</b><p>Open the 30-second outline, including its hook, key points, transitions, action and production notes. Check the order of the three tasks.</p></article>
+</div>
+<p>Omit <code>--use-provisional</code> to stop at the ranking. Replace that flag with <code>--select decision-reversal</code> to steer the second supplied path. Only these two examples have complete supplied drafts. The host authors responses for your own brief and selection. A changed audience, ambiguous selection or stale hook requires fresh evidence.</p>
+<p><a href="../../examples/ideation/index.html">See the brief, response format and offline demo</a>. Host files carry unverified provenance. No local model execution, publication or human approval is implied.</p>
+</section>
+<section id="study"><b>R13 &nbsp; / &nbsp; R14</b><h2>From a source to a teach-back</h2>
+<p>Choose portable drawer UUIDs from your disposable store. Use the <a href="../study-sources.md">four-category selection format</a> with project evidence that describes your chosen code. Keep the same wing and notebook key between updates.</p>
+<pre>uv run --locked cairntir study-export selection.json --wing demo --notebook-key demo-study --output study
+uv run --locked cairntir study-deliver --output study --destination upload --json</pre>
+<h3>Check a notebook refresh</h3>
+<p>Only transfer sources you are allowed to share. Apply the plan in a dedicated notebook. Add or paste each current source under its exact revision-stamped filename. Open and verify replacements before retiring backed-up older versions. Retain the dated evidence, selected UUIDs and the separate cited history.</p>
+<p>Record what the notebook actually shows in <code>observed.json</code>. Supply an array of exactly four objects. For each category use the displayed <code>name</code>, the full <code>source_id</code> and the <code>selected</code> array of current UUIDs. Leave cited history out of that array. A repeated delivery plan describes local staging only.</p>
+<pre>uv run --locked cairntir study-check observed.json --output study</pre>
+<p>A match compares your supplied inventory with the current export. Cairntir has no remote credentials. When a source disappears from the selection, verify its replacement in the notebook again.</p>
+<h3>Build a private quiz and spoken walkthrough</h3>
+<p>This example follows the Python client in Cairntir into the MCP SDK. The callee path below is for Windows. On Unix use the matching <code>lib/python3.12/site-packages</code> directory. Select one absolute import, one direct call and a top-level definition. The analyzer reads the files without running them.</p>
+<pre>uv run --locked cairntir study-code --sources study --caller scripts/check_connected_memory.py --callee .venv/Lib/site-packages/mcp/client/stdio/__init__.py --symbol stdio_client --output lesson</pre>
+<p>Open <code>lesson/index.html</code>. Predict the result, listen or read, then explain the handoff. Save the answers locally. Use the downloaded file path below. This requires Windows System.Speech, macOS say or eSpeak. A missing voice stops publication of the lesson.</p>
+<pre>uv run --locked cairntir study-answer cairntir-answer.json --output lesson</pre>
+<p>Use only a lesson directory you generated yourself. Answers return to the matching original store. Repeating the same answer is safe. Changed code, a new export or stale source evidence requires a new lesson directory. Keep old directories for history.</p>
+<details><summary>How reviewed scores reach CodeGlass</summary>
+<p>A reviewer can append <code>--scores</code> and two numbers between zero and one to the answer command. Score prediction first and explanation second. For a later independent attempt, keep the alias, use the new answer file and add <code>--delayed</code> with the reviewed scores. Repeating an error label on a different attempt records a prior occurrence. An ungraded answer carries no mastery claim.</p></details>
+</section>
+<section id="pilot"><b>R16 &nbsp; / &nbsp; Field test</b><h2>Can you break it in two sessions?</h2>
+<p><a href="https://github.com/pnmcguire480/cairntir/issues/198">Join the ten-person pilot on GitHub</a>. Use the signup instructions and the shared build there. Try one task, return to it later and report what happened. A blocked attempt is useful. Share only invented examples.</p>
+<p><a href="pilot.html">Open the local feedback form</a>. Check your JSON before sharing. The form sends nothing automatically.</p>
+<details><summary>Maintainer intake and triage</summary>
+<pre>uv run --locked cairntir pilot-review report-a.json report-b.json
+uv run --locked cairntir pilot-review report-a.json report-b.json --reviews ledger.json</pre>
+<p>Store all files privately. Inspect the original signup, consent, build and evidence. Use a separate JSON array of review objects, one per exact <code>report_sha256</code>. Include the participant’s GitHub login in <code>github</code>, the full issue #198 comment permalink in <code>signup</code>, your login in <code>reviewer</code>, a <code>disposition</code> and an <code>evidence</code> reference or reason.</p>
+<p>Use <code>pass</code> for a pass. For a failure or blocker, cite the failing test for <code>regression</code>, link the prior case for <code>duplicate</code>, or explain <code>deferred</code>, <code>by_design</code> or <code>unreproduced</code>. Follow-ups retain the same participant code. A reviewer attests identity. A ready-for-audit report still needs human review.</p></details>
+</section>
+<section id="proof"><b>C50 &nbsp; / &nbsp; Qualification</b><h2>Measure what came back</h2>
+<p>The archived 1.13.0 LongMemEval S run has 500 rows. Its retrieval score at five was 453 of 470 questions with answer evidence. Thirty abstention rows were skipped by the retrieval scorer. Neither the skipped rows nor a retrieval hit establishes a correct generated answer.</p>
+<pre>uv run --locked python scripts/longmemeval_bench.py --verify run-out --dataset longmemeval_s_cleaned.json
+uv run --locked python scripts/longmemeval_bench.py --inspect-calibration --store owner-snapshot.db --wing demo</pre>
+<p>Use a disposable authorized snapshot. A uniform weight distribution cannot support a differentiated calibration. Record the exact version, model, dataset, configuration, failed cases and thresholds before a fresh run. A separate operator can supply <code>--against</code> with the reference output. The verifier checks arithmetic and compatibility. It cannot authenticate an operator or judge answer quality.</p>
+<p class="hold"><strong>Stable 2.0 remains open.</strong> Human learning, ten field outcomes, complete calibrated S and M runs, independent qualification and the combined release checks require separate evidence.</p>
+</section>
+<footer>Cairntir &nbsp; · &nbsp; Local preview guide &nbsp; · &nbsp; <a href="#start">Back to the trial</a></footer>
+</main></html>
