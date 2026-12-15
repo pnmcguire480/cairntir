@@ -1078,7 +1078,7 @@ def main() -> int:
             key: request[key]
             for key in ("run_id", "attempt_id", "action_id", "contract_sha256", "template_sha256")
         }
-        identity["request_sha256"] = _hash(request_path, deadline)[0]
+        identity["request_sha256"] = hashlib.sha256(canonical(request)).hexdigest()
 
         def ownership(state: dict[str, Any], phase: str) -> dict[str, Any]:
             prefix_state = (
@@ -1153,6 +1153,13 @@ def main() -> int:
         )
         rows = _inventory(root, deadline, "operations/CLOSURE.json")
         _require(len(rows) <= 4095, "Closure file cap exceeded")
+        _require(
+            any(
+                row["path"] == "request.json" and row["sha256"] == identity["request_sha256"]
+                for row in rows
+            ),
+            "Producer request changed or disappeared",
+        )
         closure = {
             "schema": "cairntir.paladin-ui-closure.v1",
             **{
