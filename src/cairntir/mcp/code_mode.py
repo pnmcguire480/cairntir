@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
-from contextlib import AbstractContextManager, nullcontext
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from copy import deepcopy
 from typing import Any
 
@@ -16,6 +16,7 @@ from cairntir.errors import CairntirError, MCPError
 from cairntir.mcp.backend import CairntirBackend
 from cairntir.memory.taxonomy import Layer, _validate_ident, canonical_wing
 from cairntir.recall_budget import _fits, _render
+from cairntir.recall_selection import RecallSelection, infer_selection
 
 _Json = dict[str, Any]
 BackendSource = Callable[[], AbstractContextManager[CairntirBackend]]
@@ -57,9 +58,8 @@ def _object(properties: _Json, *required: str) -> _Json:
     }
 
 
-def tool_specs() -> list[types.Tool]:
-    """Keep the initial catalog independent of the size of the read registry."""
-    where = _object(
+def _where_schema() -> _Json:
+    return _object(
         {
             "room": {"type": "string"},
             "layer": {"enum": [layer.value for layer in Layer]},
@@ -68,13 +68,17 @@ def tool_specs() -> list[types.Tool]:
             "suspicious": {"type": "boolean"},
         }
     )
+
+
+def tool_specs() -> list[types.Tool]:
+    """Keep the initial catalog independent of the size of the read registry."""
     step = _object(
         {
             "tool": {"type": "string"},
             "args": {"type": "object"},
             "emit": {"type": "boolean", "default": True},
             "from_step": {"type": "integer", "minimum": 0},
-            "where": where,
+            "where": _where_schema(),
             "take": {"type": "integer", "minimum": 1, "maximum": 8, "default": 1},
             "if_empty": {"type": "integer", "minimum": 0},
         },
@@ -158,6 +162,19 @@ def _validate(schema: _Json, value: _Json, label: str) -> None:
         raise MCPError(f"use integer values in {label}")
 
 
+@contextmanager
+def _plan_scope(backend: CairntirBackend, wing: str, *, track: bool) -> Iterator[None]:
+    """Recheck the grant before releasing results from either execution profile."""
+    store = backend._store
+    scoped = store if isinstance(store, ScopedStore) else None
+    if scoped:
+        scoped.authorize("read", wing=wing)
+    with nullcontext() if scoped or track else store.untracked_reads():
+        yield
+    if scoped:
+        scoped.authorize("read", wing=wing)
+
+
 class CodeMode:
     """Validate all steps before opening the store, including steps that might be skipped."""
 
@@ -166,6 +183,36 @@ class CodeMode:
         self.schemas = {t.name: _schema(t) for t in tools if t.name in _READS}
         self.dispatch = dispatch
         self.specs = {t.name: t.inputSchema for t in tool_specs()}
+
+    def route(self, backend: CairntirBackend, name: str, arguments: _Json) -> str:
+        """Choose a local selection only when it can narrow a single authorized recall."""
+        wing = arguments.get("wing")
+        if name != _RECALL or not wing or not isinstance(wing, str):
+            return self.dispatch(backend, name, arguments)
+        where = infer_selection(arguments["query"])
+        if not where:
+            return self.dispatch(backend, name, arguments)
+        args = {k: v for k, v in arguments.items() if k != "wing"}
+        # Valid standard requests can exceed the smaller plan limits. Decide
+        # before doing any I/O. A failed or denied plan must never be retried.
+        if (
+            not Draft202012Validator(self.schemas[name]).is_valid(args)
+            or any(
+                isinstance(v, float) or (isinstance(v, str) and not v.strip())
+                for v in args.values()
+            )
+            or len(_render(arguments)) > 32768
+        ):
+            return self.dispatch(backend, name, arguments)
+        _validate_ident(wing, "wing")
+        _validate(_where_schema(), where, "selection")
+        # Fuse rank -> where -> materialize. Standard recall already holds the
+        # exact drawers. Re-fetching would double touches and race a correction.
+        selection = RecallSelection(where)
+        with _plan_scope(backend, wing, track=True):
+            if "budget_chars" in args:
+                return backend.recall_bounded(selection, **arguments)
+            return backend.recall(selection, **arguments)
 
     def call(self, name: str, arguments: _Json, source: BackendSource) -> str:
         """Run one of the two public tools. Never fall through to direct dispatch."""
@@ -189,16 +236,8 @@ class CodeMode:
         wing = _validate_ident(canonical_wing(arguments["wing"]), "wing")
         steps = arguments["steps"]
         self._preflight(steps)
-        with source() as backend:
-            store = backend._store
-            scoped = store if isinstance(store, ScopedStore) else None
-            if scoped:
-                scoped.authorize("read", wing=wing)
-            with nullcontext() if scoped else store.untracked_reads():
-                result = self._run(backend, wing, steps, arguments.get("budget_chars", 12000))
-            if scoped:
-                scoped.authorize("read", wing=wing)
-            return result
+        with source() as backend, _plan_scope(backend, wing, track=False):
+            return self._run(backend, wing, steps, arguments.get("budget_chars", 12000))
 
     def _preflight(self, steps: list[_Json]) -> None:
         calls = 0
@@ -264,7 +303,7 @@ class CodeMode:
             if "from_step" in step:
                 prior = recalls.get(step["from_step"])
                 matches = prior["evidence"] if prior else []
-                where = step.get("where", {})
+                selection = RecallSelection(step.get("where", {}))
                 batch = [
                     {
                         "drawer_id": hit["drawer_id"],
@@ -272,7 +311,7 @@ class CodeMode:
                         "expected_content_sha256": hit["content_sha256"],
                     }
                     for hit in matches
-                    if all(hit.get(key) == v for key, v in where.items())
+                    if selection.matches(hit)
                 ][: step.get("take", 1)]
                 if not batch:
                     payload["skipped"].append(i)

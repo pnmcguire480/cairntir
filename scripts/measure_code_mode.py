@@ -72,6 +72,29 @@ async def _measure(store: DrawerStore) -> dict[str, Any]:
         tools = listed.model_dump(by_alias=True, exclude_none=True)["tools"]
         report[label] = {"tools": len(tools), "definition_chars": _size(tools), "list": sizes}
 
+    # Send the identical ordinary request twice. Disable only intent recognition
+    # in the control, leaving the catalog, ranking, envelope and budgets intact.
+    request = {
+        "wing": "demo",
+        "query": "Show me the essential memories about the archive",
+        "limit": 5,
+        "full_content": 5,
+        "budget_chars": 32768,
+    }
+    with patch("cairntir.mcp.code_mode.infer_selection", return_value=None):
+        control, baseline = await _call(direct, "cairntir_recall", **request)
+    routed, automatic = await _call(direct, "cairntir_recall", **request)
+    target = [hit for hit in control["evidence"] if hit["layer"] == "essential"]
+    if (
+        len(control["evidence"]) != 5
+        or len(target) != 1
+        or routed["evidence"] != target
+        or routed["status"] != "complete"
+        or routed["selection"]["where"] != {"layer": "essential"}
+    ):
+        raise RuntimeError("Automatic recall did not preserve the exact essential evidence")
+    report["automatic"] = {"control": baseline, "routed": automatic}
+
     hits, recall = await _call(
         direct,
         "cairntir_recall",

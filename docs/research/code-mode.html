@@ -48,7 +48,22 @@ footer{border-top:2px solid var(--teal);padding:1rem 0;margin-top:3rem}
 <h1>What happened last time?</h1>
 <p class="lede">Cairntir can now answer that question when you reopen a prediction. It keeps the original words, shows what actually happened and links back to the observations behind its count.</p>
 <div class="stats"><div><strong>8 of 8</strong><span>Independent acceptance tests passed</span></div><div><strong>6 of 6</strong><span>Injected regressions detected</span></div><div><strong>28 of 35</strong><span>Roadmap criteria marked complete</span></div></div>
-<aside><b>Local preview only.</b> The stable 2.0 release is on hold. The changes here are based on commit <code>85868b33</code>. Existing installations have not changed.</aside>
+<aside><b>Preview only.</b> Stable 2.0 is still under review. The original memory loop results below predate automatic routing. An existing installation needs the updated server and a fresh connection.</aside>
+<section id="automatic">
+<h2>Ask the question in your own project</h2>
+<p>The usual server can now choose Code Mode during recall. Your assistant sends the question and project name. Cairntir ranks the candidates once, checks their recorded fields locally and uses the response budget for matches. You keep all 22 tools. No second server or special command is needed.</p>
+<table><caption>Try these questions</caption>
+<thead><tr><th scope="col">Ask</th><th scope="col">What comes back</th></tr></thead>
+<tbody>
+<tr><td>Which cache predictions failed?</td><td>Records with a verified failed outcome. An open prediction, a disputed verdict and a note containing the word “failed” do not qualify.</td></tr>
+<tr><td>Show me the essential memories about the archive.</td><td>Matches from the essential layer. You can also ask for identity, deep or on-demand memories.</td></tr>
+<tr><td>What is our current database decision?</td><td>The current record when the evidence supports a unique choice. “List superseded decisions” asks for history.</td></tr>
+<tr><td>Compare failed and held predictions.</td><td>Ordinary search keeps both sides available. Ambiguous questions do not activate a filter.</td></tr>
+</tbody></table>
+<p><b>What the receipt means.</b> A text reply names the filter and candidate count. A budgeted reply includes <code>selection</code> with the filter, count and scan status. A match can still be withheld or omitted to fit. An empty selection means no verified match among the authorized candidates. It makes no claim about the rest of the project.</p>
+<p>The host must call <code>cairntir_recall</code> with one wing and keep the request recognizable. The rules cover specific English phrases and up to 20 candidates (10 by default). Ordinary lookups, unscoped searches, checkpoints, transcript recovery and writes keep their existing paths. A denied read stops. Standard recall continues to count access. Stored text cannot select a tool or authorize an action.</p>
+<aside><b>One controlled comparison.</b> With five synthetic records and the same 194-character request, the ordinary response went from 8,769 characters to 2,111. The complete essential record matched field for field. Both calls used the same 22-tool connection. Only the control disabled recognition. This measures message size on one example. It does not measure latency, tokens or bills. <a href="code-mode-measurement.json">Inspect the counts</a>.</aside>
+</section>
 <section id="loop">
 <h2>How the memory loop works</h2>
 <p>The original BrainStormer workflow relied on a session wrap-up. Here the host can keep using the standard 22 tools. These connections work as part of the normal read and write paths.</p>
@@ -72,7 +87,7 @@ footer{border-top:2px solid var(--teal);padding:1rem 0;margin-top:3rem}
 <p>The local Windows run passed using the unpacked development wheel with the production embedding model. This checks the packaged code against existing dependencies. The wheel retains the source version and must stay separate from the published 1.14.1 package.</p></details>
 </section>
 <section id="measure">
-<h2>Where a compact plan helps</h2>
+<h2>Where a separate read-only plan helps</h2>
 <p>Both profiles returned exactly the same complete drawer, including metadata. On a warm connection the multi-step request used 78% fewer characters. Looking up a known ID directly was slightly cheaper on the standard server.</p>
 <figure>
 <table><caption>Compact MCP request and response characters</caption><thead><tr><th scope="col">Workload</th><th scope="col">Standard</th><th scope="col">Code Mode</th></tr></thead>
@@ -143,7 +158,7 @@ footer{border-top:2px solid var(--teal);padding:1rem 0;margin-top:3rem}
 </details>
 <details open><summary>Evidence still required for 2.0</summary>
 <p>The repository’s <a href="https://github.com/pnmcguire480/cairntir/blob/85868b338c6b22d33b9a4556cd4120259a24e565/ALPHA.md">alpha record</a> and <a href="https://github.com/pnmcguire480/cairntir/blob/85868b338c6b22d33b9a4556cd4120259a24e565/docs/release/v2-finish-line.md">release criteria</a> require integrated evidence. Preserve earlier failures. Verify the built package, fresh install, upgrade, restore and rollback. Complete the independent protected evaluation and combined coverage gate of at least 90%. The 87.87% result belongs to the 1.14.1 release.</p>
-<p>The Code Mode module reached 99.63% branch-inclusive coverage in 32 checks on Windows. Archived Q05 inputs failed six digest checks. New pinned inputs passed preparation and the offline Q07 bootstrap suite passed all nine tests.</p>
+<p>Before automatic routing, the Code Mode module reached 99.63% branch-inclusive coverage in 32 checks on Windows. Archived Q05 inputs failed six digest checks. New pinned inputs passed preparation and the offline Q07 bootstrap suite passed all nine tests.</p>
 <p>The first core run passed 2,034 tests with four failures, three skips and nine deselections. A network restriction blocked the package registry check and Windows blocked three child-process interruption checks. The blocked cases passed on retry in 14 release-tag and 23 recovery tests. The separate session-start timeout also passed on retry. Those reruns preserve the original result.</p></details>
 </section>
 <section id="pilot">

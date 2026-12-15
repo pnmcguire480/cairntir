@@ -90,6 +90,14 @@ the production installation as an incidental build step.
 
 ## Last Session - 2026-12-15 (connected preview)
 
+Standard MCP recall can now apply Code Mode selection inside one wing before
+spending the response budget. See the [examples and limits](docs/research/code-mode.html#automatic).
+The independent routing suite failed three cases against d47a99fe and passed
+all four with routing. The wider Windows check passed 315 tests and 60 subtests
+with one slow case deselected. The five-drawer control retained identical
+essential evidence while reducing the response from 8,769 to 2,111 characters.
+The separate read-only profile and the standard 22-tool catalog remain available.
+
 The preview again enforces the 90% combined floor. The earlier 94a10399
 measurement was 88.08%. New regression tests cover correction scope, recovery,
 worker cancellation, outline replay and interrupted exports. Recheck the

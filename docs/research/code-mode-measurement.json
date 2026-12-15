@@ -76,5 +76,15 @@
       "warm_tool_calls": 1,
       "cold_tool_calls": 2
     }
+  },
+  "automatic": {
+    "control": {
+      "request": 194,
+      "response": 8769
+    },
+    "routed": {
+      "request": 194,
+      "response": 2111
+    }
   }
 }

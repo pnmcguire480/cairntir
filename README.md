@@ -5,6 +5,11 @@ or open the [connected workflow guide](docs/research/v2-workflows.html) in your 
 Start with two short sessions in a disposable store. The preview also includes a
 source-linked coding lesson and a complete audience-to-outline example.
 
+Ask **“Which cache predictions failed?”** in your project. When your assistant
+passes that question to Cairntir, [automatic Code Mode](docs/research/code-mode.html#automatic)
+checks recorded outcomes before sending evidence back. The usual server handles
+this without a mode switch. Ask to compare successes and failures for a broad search.
+
 > **1.14.1 carries the work toward 2.0:** [feature status and limits](ALPHA.md). Upgrading from 1.12 or earlier? Semantic search and saving stop until you run one reindex command; read the [upgrade guide](docs/embedding-artifacts.md) first. 2.0.0 is reserved for the finished roadmap.
 
 Persistent, local-first memory for AI coding agents. Claude Code, Codex,

@@ -14,6 +14,7 @@ from cairntir.errors import MCPError
 from cairntir.memory.store import DrawerStore
 from cairntir.memory.taxonomy import Drawer
 from cairntir.prompt_safety import assess_memory_content
+from cairntir.recall_selection import RecallSelection
 
 
 def _render(payload: dict[str, Any]) -> str:
@@ -60,6 +61,7 @@ def _entry(
 def recall_bounded(
     store: DrawerStore,
     *,
+    selection: RecallSelection | None = None,
     query: str,
     wing: str | None = None,
     room: str | None = None,
@@ -77,6 +79,10 @@ def recall_bounded(
     if type(full_content) is not int or full_content < 0:
         raise MCPError("full_content must be a nonnegative integer")
     hits = store.search(query, wing=wing, room=room, limit=limit)
+    indices: dict[str, CurrentnessIndex] = {}
+    candidates = len(hits)
+    if selection:
+        hits = selection.select(store, hits, indices)
     review = []
     eligible = []
     for drawer, distance in hits:
@@ -88,7 +94,6 @@ def recall_bounded(
         else:
             eligible.append((drawer, distance))
     hits = eligible
-    indices: dict[str, CurrentnessIndex] = {}
     evidence: list[dict[str, Any]] = []
     omitted: dict[str, Any] = {"count": len(hits), "drawer_ids": [], "ids_complete": not hits}
     payload: dict[str, Any] = {
@@ -100,6 +105,13 @@ def recall_bounded(
         "evidence": evidence,
         "omitted": omitted,
     }
+    if selection:
+        payload["selection"] = {
+            "mode": "code",
+            "where": selection.where,
+            "candidates": candidates,
+            "scan_complete": all(index.scan_complete for index in indices.values()),
+        }
     if review:
         payload["review"] = {"count": len(review), "drawers": [], "complete": False}
         for receipt in review:

@@ -62,6 +62,7 @@ from cairntir.prompt_safety import (
     render_memory_evidence,
 )
 from cairntir.provenance import WriteProvenance
+from cairntir.recall_selection import RecallSelection
 from cairntir.skills import load_skill
 from cairntir.transcript import (
     DEFAULT_RECOVERY_BUDGET_CHARS,
@@ -512,6 +513,8 @@ class CairntirBackend:
 
     def recall(
         self,
+        selection: RecallSelection | None = None,
+        /,
         *,
         query: str,
         wing: str | None = None,
@@ -550,11 +553,22 @@ class CairntirBackend:
         if budget_chars < 1:
             raise MCPError("budget_chars must be positive")
         hits = self._store.search(query, wing=wing, room=room, limit=limit)
+        indices: dict[str, CurrentnessIndex] = {}
+        note = ""
+        if selection:
+            key, value = next(iter(selection.where.items()))
+            note = f"Code Mode selected {key}={value} among {len(hits)} ranked candidates."
+            hits = selection.select(self._store, hits, indices)
+            if any(not index.scan_complete for index in indices.values()):
+                note += " Limited visibility prevents a complete classification."
         if not hits:
+            if selection:
+                return f"No verified matches for {query!r}. {note}"
             return f"No drawers matched {query!r}."
         lines = [f"{len(hits)} hit(s) for {query!r}:"]
+        if note:
+            lines.append(f"  {note}")
         evidence: list[str] = []
-        indices: dict[str, CurrentnessIndex] = {}
         spent = 0
         for index, (drawer, distance) in enumerate(hits):
             if drawer.id is None:
@@ -605,6 +619,8 @@ class CairntirBackend:
 
     def recall_bounded(
         self,
+        selection: RecallSelection | None = None,
+        /,
         *,
         query: str,
         wing: str | None = None,
@@ -618,6 +634,7 @@ class CairntirBackend:
 
         return recall_bounded(
             self._store,
+            selection=selection,
             query=query,
             wing=wing,
             room=room,

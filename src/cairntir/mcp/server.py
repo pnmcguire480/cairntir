@@ -1223,6 +1223,7 @@ def build_server(backend: CairntirBackend, *, code_mode: bool = False) -> Server
     # Set after construction so the constructor call keeps the exact text the
     # report-sdk-version mutation in scripts/verify_mutations.py targets.
     server.instructions = MCP_SERVER_INSTRUCTIONS
+    mode = plans.CodeMode(_tool_specs(), _dispatch)
     update_banner_shown = False
 
     @server.list_tools()
@@ -1264,7 +1265,7 @@ def build_server(backend: CairntirBackend, *, code_mode: bool = False) -> Server
         if not task_mode:
             _trace(f"_call enter name={name!r} args_keys={sorted(arguments.keys())}")
         try:
-            text = _dispatch(backend, name, arguments)
+            text = mode.route(backend, name, arguments)
             if not task_mode:
                 _trace(f"_call dispatch ok name={name!r} text_len={len(text)}")
         except CairntirError as exc:
