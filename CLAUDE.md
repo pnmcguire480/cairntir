@@ -90,6 +90,13 @@ the production installation as an incidental build step.
 
 ## Last Session - 2026-12-15 (connected preview)
 
+The preview again enforces the 90% combined floor. The earlier 94a10399
+measurement was 88.08%. New regression tests cover correction scope, recovery,
+worker cancellation, outline replay and interrupted exports. Recheck the
+current [preview pull request](https://github.com/pnmcguire480/cairntir/pull/199)
+for the latest matrix and combined result. Use the isolated source preview
+until independent evaluation and real pilot outcomes are in.
+
 See the [preview workflow guide](docs/research/v2-workflows.html) and
 [example brief](examples/ideation/index.html). A production embedding run reopened
 the same 21 ranked angles, three channel drafts, outline and actions across 27

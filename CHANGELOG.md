@@ -16,6 +16,9 @@
 
 ### Fixed
 
+- Outline retries verify that the saved draft or failure belongs to the same preparation. Interrupted angle and channel exports remove temporary files after closing them.
+- The browser verification worker refuses to seal results when the producer changes or removes its request. Invalid correction text and malformed practice observations now return validation errors.
+
 - A read grant can surface a discovery when its evidence and revision history are visible. A hidden withdrawal or source correction suppresses the affected lesson without hiding unrelated lessons.
 
 - Large texts no longer force all neighboring inputs into the same padded FastEmbed inference batch. Chunk boundaries and stored embedding identity are unchanged.

@@ -168,7 +168,7 @@ addopts = [
     "--cov=src/cairntir",
     "--cov-report=term-missing",
     "--cov-report=html",
-    "--cov-fail-under=87",
+    "--cov-fail-under=90",
     "--cov-precision=6",
 ]
 markers = [

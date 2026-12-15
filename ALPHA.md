@@ -54,7 +54,10 @@ preserves three failed runner reports and the exact limits of that assessment.
 These results do not establish protected evaluator custody or multi-platform
 release readiness. The older packaging limitations below are historical.
 
-**Coverage floor.** On 9 November 2026 the maintainer set an 87% coverage floor for this release, with 90% owed on a later date. The alpha previews used an 85% floor set on 4 November 2026. Earlier runs keep their results under the 90% floor they were measured against. See the [CI record](docs/release/v2-alpha-ci.md).
+**Coverage floor.** New work must meet 90% overall statement and branch coverage
+combined. The 85% and 87% thresholds adopted on 4 and 9 November 2026 remain
+part of the historical [CI record](docs/release/v2-alpha-ci.md). Every earlier
+result keeps its original threshold.
 
 **2.0.0a1 search bug, fixed here.** In 2.0.0a1, every semantic search fails once a store passes 4,096 indexed chunks. Upgrade to this alpha if you installed that one.
 

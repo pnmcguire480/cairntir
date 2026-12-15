@@ -19,8 +19,16 @@ from pathlib import Path
 _COLLECTED = re.compile(r"^(\d+)(?:/\d+)? tests? collected")
 
 
-def collected_count() -> int:
-    """Return how many tests the complete ``not slow`` suite selects."""
+def junit_case(nodeid: str) -> tuple[str, str]:
+    """Match pytest's JUnit names without splitting separators inside parameters."""
+    address, bracket, parameters = nodeid.partition("[")
+    names = address.split("::")
+    names[0] = names[0].removesuffix(".py").replace("/", ".").replace("\\", ".")
+    return ".".join(names[:-1]), names[-1] + bracket + parameters
+
+
+def collected_cases() -> set[tuple[str, str]]:
+    """Return the unique JUnit identities of the complete ``not slow`` selection."""
     result = subprocess.run(
         [
             sys.executable,
@@ -41,11 +49,14 @@ def collected_count() -> int:
     if result.returncode != 0:
         raise SystemExit(f"FAIL: collection exited {result.returncode}\n{result.stdout}")
     lines = result.stdout.splitlines()
-    ids = {line.strip() for line in lines if "::" in line}
+    ids = [line.strip() for line in lines if "::" in line]
     summary = next((m for line in lines if (m := _COLLECTED.match(line))), None)
     if summary is None or int(summary.group(1)) != len(ids):
         raise SystemExit("FAIL: could not reconcile the collection summary with its ids")
-    return len(ids)
+    cases = {junit_case(nodeid) for nodeid in ids}
+    if len(cases) != len(ids):
+        raise SystemExit("FAIL: collection contains duplicate or ambiguous JUnit identities")
+    return cases
 
 
 def report_cases(paths: list[Path]) -> Counter[tuple[str, str]]:
@@ -63,7 +74,7 @@ def main() -> int:
     parser.add_argument("reports", nargs="+", type=Path, help="JUnit XML from every part")
     args = parser.parse_args()
 
-    expected = collected_count()
+    expected = collected_cases()
     cases = report_cases(args.reports)
     ran = sum(cases.values())
     repeated = sorted(key for key, count in cases.items() if count > 1)
@@ -71,8 +82,13 @@ def main() -> int:
     if repeated:
         print(f"FAIL: {len(repeated)} tests ran in more than one part, e.g. {repeated[:5]}")
         return 1
-    if ran != expected:
-        print(f"FAIL: the parts ran {ran} tests; the complete suite selects {expected}")
+    missing = sorted(expected - cases.keys())
+    unexpected = sorted(cases.keys() - expected)
+    if missing or unexpected:
+        print(
+            f"FAIL: {len(missing)} missing {missing[:5]}, "
+            f"{len(unexpected)} unexpected {unexpected[:5]}"
+        )
         return 1
     print(f"OK: {len(args.reports)} parts ran all {ran} selected tests exactly once")
     return 0
