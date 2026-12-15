@@ -44,6 +44,7 @@ from cairntir.hosts import (
     inspect_host,
     upsert_marked_policy,
 )
+from cairntir.ideation_workflow import app as ideation_app
 from cairntir.memory.embeddings import (
     PRODUCTION_MODEL,
     embedding_space_id,
@@ -100,6 +101,8 @@ app = typer.Typer(
     no_args_is_help=False,
     add_completion=False,
 )
+
+app.add_typer(ideation_app, name="ideation")
 
 question_app = typer.Typer(
     help="Record and resolve evidence-linked questions.", no_args_is_help=True
@@ -439,6 +442,11 @@ def _root(ctx: typer.Context) -> None:
         "practice-review",
         "study-export",
         "study-deliver",
+        "study-check",
+        "study-code",
+        "study-answer",
+        "pilot-review",
+        "ideation",
     }:
         return
     # Best-effort self-heal for commands not excluded above. Once
@@ -2420,6 +2428,119 @@ def study_deliver(
             typer.echo(f"remove   {row['remove']}   (delete this source from the notebook)")
         typer.echo(f"upload   {row['upload']}")
     typer.echo("NotebookLM delivery is UNVERIFIED until you apply this plan in the notebook.")
+
+
+def _input_json(path: Path) -> Any:
+    def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        value = dict(pairs)
+        if len(value) != len(pairs):
+            raise ValueError("ambiguous JSON with duplicate fields")
+        return value
+
+    if not path.is_file() or path.stat().st_size > 1024 * 1024:
+        raise ValueError("expected a JSON file of at most 1 MiB")
+    try:
+        return json.loads(path.read_bytes(), object_pairs_hook=unique)
+    except RecursionError as exc:
+        raise ValueError("JSON nesting exceeds the supported depth") from exc
+
+
+def _workflow_result(action: Callable[[], dict[str, Any]]) -> None:
+    try:
+        result = action()
+    except (CairntirError, ValueError, OSError, sqlite3.Error) as exc:
+        typer.echo(f"cairntir: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(json.dumps(result, ensure_ascii=False))
+
+
+@app.command("study-check")
+def study_check(
+    observed: Path,
+    output: Annotated[Path, typer.Option("--output", help="Current study-export directory.")],
+) -> None:
+    """Compare the four source names and identities observed in a notebook with this export."""
+    from cairntir.study import reconcile_notebook
+
+    _workflow_result(lambda: reconcile_notebook(output, _input_json(observed)))
+
+
+@app.command("study-code")
+def study_code(
+    sources: Annotated[Path, typer.Option("--sources", help="Current study-export directory.")],
+    caller: Annotated[Path, typer.Option("--caller")],
+    callee: Annotated[Path, typer.Option("--callee")],
+    symbol: Annotated[str, typer.Option("--symbol")],
+    output: Annotated[Path, typer.Option("--output", help="A new local lesson folder.")],
+) -> None:
+    """Build a two-question Python lesson and audio overview with a local voice."""
+    from cairntir.code_study import build_study
+
+    _workflow_result(
+        lambda: build_study(
+            sources=sources, caller=caller, callee=callee, symbol=symbol, output=output
+        )
+    )
+
+
+@app.command("study-answer")
+def study_answer(
+    response: Path,
+    output: Annotated[Path, typer.Option("--output", help="Existing local lesson folder.")],
+    scores: Annotated[
+        tuple[float, float] | None,
+        typer.Option(
+            "--scores", help="Reviewed prediction and teach-back scores, each from zero to one."
+        ),
+    ] = None,
+    delayed: Annotated[bool, typer.Option("--delayed")] = False,
+) -> None:
+    """Record an attributed JSON response in the original store and optionally review it."""
+    from cairntir.code_study import record_response
+
+    def save() -> dict[str, Any]:
+        payload = _input_json(response)
+        required = {"learner", "prediction", "teach_back", "lesson_sha256"}
+        if (
+            not isinstance(payload, dict)
+            or not required <= payload.keys()
+            or payload.keys() - required - {"error"}
+            or not all(isinstance(v, str) for v in payload.values())
+        ):
+            raise ValueError(
+                "expected learner, prediction, teach_back, lesson_sha256 and optional error"
+            )
+        path = db_path(create=False)
+        if not path.is_file():
+            raise ValueError("activate the original study store before recording a response")
+        with _open_store(capture_path="cli.study-answer") as store:
+            return record_response(
+                store,
+                output=output,
+                **payload,
+                phase="delayed" if delayed else "immediate",
+                scores=list(scores) if scores is not None else None,
+            )
+
+    _workflow_result(save)
+
+
+@app.command("pilot-review")
+def pilot_review(
+    reports: Annotated[list[Path], typer.Argument(help="One or more pilot form JSON files.")],
+    reviews: Annotated[
+        Path | None, typer.Option("--reviews", help="Private reviewer ledger.")
+    ] = None,
+) -> None:
+    """Triage redacted reports locally. Counts require a separate maintainer review."""
+    from cairntir.pilot import review_pilot
+
+    _workflow_result(
+        lambda: review_pilot(
+            [_input_json(path) for path in reports],
+            reviews=_input_json(reviews) if reviews is not None else None,
+        )
+    )
 
 
 @app.command("export")
