@@ -182,11 +182,23 @@ def compose_task_context(
         payload["scan"]["currentness"] = index.reason or "incomplete_currentness_scan"
     now = datetime.now(UTC)
     derivations: dict[int, dict[str, Any]] = {}
+    from cairntir.learning import brief_discoveries, is_discovery
+
+    active: set[int | None] | None = None
 
     def exclusions(record: _Record) -> list[str]:
+        nonlocal active
         key = _identifier(record)
         state = derivation_status(store, key)
         derivations[key] = state
+        if is_discovery(record[0]):
+            if active is None:
+                discoveries, notice = brief_discoveries(store, wing, limit=None)
+                active = {d.id for d in discoveries}
+                if notice:
+                    payload["scan"]["discoveries"] = notice
+            if key not in active:
+                return ["inactive_or_unavailable_discovery"]
         return _exclusions(record, now) + (
             ["derivation_" + state["status"]] if is_withheld(state) else []
         )

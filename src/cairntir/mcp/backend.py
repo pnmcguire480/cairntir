@@ -33,18 +33,21 @@ from cairntir.context import compose_task_context
 from cairntir.decision_currentness import CurrentnessIndex, currentness_index
 from cairntir.derivation import derivation_status, evidence_fields, is_withheld
 from cairntir.durability import request_hash
-from cairntir.errors import AnchorError, MCPError
+from cairntir.errors import AnchorError, CairntirError, MCPError
 from cairntir.handoff import DEFAULT_BUDGET_CHARS, Handoff
 from cairntir.handoff import compose as compose_handoff
 from cairntir.hotfix import HOTFIX_SCHEMA, HotfixAction, HotfixCommand, HotfixCoordinator
 from cairntir.learning import (
     DISCOVERY_STATES,
     NOVELTY_SCOPES,
+    brief_discoveries,
     format_discoveries,
     human_learning_log,
+    is_discovery,
     list_discoveries,
     propose_multi_episode_discoveries,
     record_discovery,
+    settlement_pattern,
     transition_discovery,
 )
 from cairntir.memory.anchors import ANCHORS_KEY, extract_path_candidates, parse_anchors
@@ -356,6 +359,8 @@ class CairntirBackend:
         prediction = self._store.get(drawer_id)
         if prediction is None:
             raise MCPError(f"drawer {drawer_id} does not exist")
+        if is_withheld(derivation_status(self._store, drawer_id)):
+            raise MCPError("cannot settle a withheld prediction")
         if not (prediction.predicted_outcome or "").strip():
             raise MCPError(
                 f"drawer {drawer_id} carries no predicted_outcome, so there is "
@@ -423,6 +428,29 @@ class CairntirBackend:
                 " prediction reached by a surprising path is still correct. Calibration"
                 " skips this observation. Pass held=True or held=False to score it."
             )
+        elif prediction.claim and saved.id is not None:
+            # A failed follow-up must not turn a committed settlement into a retry.
+            try:
+                pattern = settlement_pattern(
+                    self._store,
+                    wing=prediction.wing,
+                    room=prediction.room,
+                    claim=prediction.claim,
+                    observation_id=saved.id,
+                )
+            except (CairntirError, ValueError) as exc:
+                reply += f"\nPattern check unavailable ({type(exc).__name__})."
+            else:
+                if pattern is not None:
+                    recent = ", ".join(f"#{key}" for key in pattern.evidence_ids[-5:])
+                    reply += (
+                        f"\nAcross {len(pattern.evidence_ids)} scored predictions for this claim "
+                        f"in this room, {pattern.held} held and {pattern.failed} failed. "
+                        f"Latest observations include {recent}."
+                    )
+                    if pattern.counterexample_ids:
+                        refs = ", ".join(f"#{key}" for key in pattern.counterexample_ids[-5:])
+                        reply += f" Check conflicting evidence including {refs}."
         return reply
 
     def get(
@@ -700,6 +728,7 @@ class CairntirBackend:
         candidate_limit: int | None = None,
         resume: bool = False,
         task_id: str | None = None,
+        suggest_wings: bool = True,
     ) -> str:
         """Compose one bounded brief for ``wing`` — the replacement for HANDOFF.md.
 
@@ -754,6 +783,8 @@ class CairntirBackend:
             )
         except ValueError as exc:
             raise MCPError(str(exc)) from exc
+        if brief.wing_is_unknown and not suggest_wings:
+            raise MCPError("wing unavailable")
         rendered = _format_handoff(brief, store=self._store)
         if not recover_transcripts:
             return rendered
@@ -785,30 +816,16 @@ class CairntirBackend:
             raise MCPError("budget_chars must be at least 1")
         result = self._retriever.load(wing=wing, query=query, include_deep=False)
         indices = {wing: currentness_index(self._store, wing=wing)}
+        active, notice = brief_discoveries(self._store, wing)
         context = _format_retrieval(
-            wing, result, store=self._store, budget_chars=budget_chars, indices=indices
+            wing,
+            result,
+            store=self._store,
+            budget_chars=budget_chars,
+            indices=indices,
+            discoveries=active,
         )
-        active = list_discoveries(self._store, wing=wing, active_only=True, limit=5)
-        if not active:
-            return context
-        records: list[str] = []
-        for discovery in active:
-            drawer = self._store.get(discovery.drawer_id)
-            if drawer is None:
-                raise MCPError(f"discovery drawer {discovery.drawer_id} is missing")
-            records.append(
-                render_memory_evidence(
-                    drawer,
-                    self._required_provenance(discovery.drawer_id),
-                    fields=_currentness_fields(self._store, drawer, indices),
-                )
-            )
-        return (
-            context
-            + "\n# Active discoveries — tell the user what Cairntir is learning\n\n"
-            + render_evidence_block(records)
-            + "\n"
-        )
+        return context if notice is None else context + notice + "\n"
 
     def discover(
         self,
@@ -932,6 +949,7 @@ class CairntirBackend:
                     wing=wing,
                     min_observations=min_observations,
                     confidence_threshold=confidence_threshold,
+                    include_settlements=True,
                 )
         except ValueError as exc:
             raise MCPError(str(exc)) from exc
@@ -1125,14 +1143,18 @@ class CairntirBackend:
         The caller (the LLM) runs the skill using the returned text as the
         system-level instructions and the drawer dump as the evidence base.
         """
-        essentials = self._store.list_by(wing=wing, layer=Layer.ESSENTIAL, limit=100)
+        limit = 100
+        essentials = self._store.list_by(wing=wing, layer=Layer.ESSENTIAL, limit=limit + 1)
         skill = load_skill("quality")
-        context = [
-            f"## Context — wing={wing!r}, essential drawers={len(essentials)}",
-        ]
+        scope = (
+            f"showing newest {limit} essential drawers, older essentials omitted"
+            if len(essentials) > limit
+            else f"essential drawers={len(essentials)}"
+        )
+        context = [f"## Context — wing={wing!r}, {scope}"]
         if essentials:
             index = currentness_index(self._store, wing=wing)
-            for d in essentials:
+            for d in essentials[:limit]:
                 context.append(
                     render_memory_evidence(
                         d,
@@ -1329,6 +1351,8 @@ def _format_handoff(brief: Handoff, *, store: DrawerStore) -> str:
         f"{brief.included_count} drawer(s) whole, {brief.omitted_count} named but not fetched.",
         "",
     ]
+    if brief.discovery_notice:
+        lines.extend([brief.discovery_notice, ""])
     if brief.review_receipts:
         lines.append("## Derivations withheld pending review")
         for receipt in brief.review_receipts:
@@ -1348,6 +1372,12 @@ def _format_handoff(brief: Handoff, *, store: DrawerStore) -> str:
                 if counts
                 else f"Nothing is recorded for wing {brief.wing!r}. If that is unexpected, "
                 "the store may be new or misconfigured — do not substitute model memory."
+            )
+        elif brief.deep_total != brief.wing_total:
+            lines.append(
+                f"Wing {brief.wing!r} holds {brief.wing_total} drawer(s). "
+                "None are eligible for this brief. Historical records remain available "
+                "through cairntir_get within your access scope."
             )
         else:
             # The store is healthy; these drawers are simply not briefing
@@ -1411,6 +1441,7 @@ def _format_retrieval(
     store: DrawerStore,
     budget_chars: int | None = None,
     indices: dict[str, CurrentnessIndex],
+    discoveries: list[Drawer],
 ) -> str:
     """Render a session_start payload, optionally under a hard character ceiling.
 
@@ -1430,12 +1461,18 @@ def _format_retrieval(
     evidence: list[str] = []
     omitted: list[int] = []
     spent = 0
+    discovery_title = "Active discoveries"
     for title, drawers in (
         ("Identity", result.identity),
         ("Essential", result.essential),
+        (discovery_title, discoveries),
         ("On-demand", result.on_demand),
         ("Deep", result.deep),
     ):
+        if title != discovery_title:
+            drawers = [drawer for drawer in drawers if not is_discovery(drawer)]
+        elif not drawers:
+            continue
         lines.append(f"## {title} ({len(drawers)})")
         if not drawers:
             lines.append("  (none)")
@@ -1448,7 +1485,10 @@ def _format_retrieval(
             stub = f"  #{d.id}  {d.room}  {_content_receipt(d)}"
             fields = _currentness_fields(store, d, indices)
             entry = render_memory_evidence(
-                d, provenance, content=_snippet(d.content), fields=fields
+                d,
+                provenance,
+                content=d.content if title == discovery_title else _snippet(d.content),
+                fields=fields,
             )
             cost = len(stub) + len(entry)
             if budget_chars is not None and spent + cost > budget_chars:
