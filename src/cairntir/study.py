@@ -434,6 +434,58 @@ def _delivery_name(category: str, revision: str) -> str:
     return f"{category}-{revision[:12]}.md"
 
 
+def reconcile_notebook(output: Path, observed: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compare a separately observed inventory to CURRENT, without asserting remote access."""
+    manifest = read_study_sources(output)["manifest"]
+    remaining = {_delivery_name(s["category"], s["revision"]): s for s in manifest["sources"]}
+    if not isinstance(observed, list) or len(observed) != len(remaining):
+        raise StudyExportError("expected exactly four observed notebook sources")
+    for item in observed:
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"name", "source_id", "selected"}
+            or not isinstance(item["name"], str)
+            or not isinstance(item["selected"], list)
+            or not all(isinstance(value, str) for value in item["selected"])
+        ):
+            raise StudyExportError("invalid notebook observation")
+        source = remaining.pop(item["name"], None)
+        if (
+            not source
+            or source["source_id"] != item["source_id"]
+            or source["selected"] != sorted(item["selected"])
+        ):
+            raise StudyExportError("duplicate, stale or mismatched notebook source")
+    return {
+        "status": "matched",
+        "basis": "supplied_inventory",
+        "generation": _digest(_canonical(manifest)),
+        "notebook_key": manifest["notebook_key"],
+    }
+
+
+def check_live_selection(store: DrawerStore, manifest: dict[str, Any]) -> list[int]:
+    """Bind a validated snapshot back to its current exportable evidence."""
+    selection = {s["category"]: s["selected"] for s in manifest["sources"]}
+    wing = manifest["wing"]
+    records, cited = _collect(store, wing, selection)
+    for source in manifest["sources"]:
+        category = source["category"]
+        body = _render(
+            category, source["source_id"], wing, selection[category], cited[category], records
+        )
+        if _digest(body) != source["revision"]:
+            raise StudyExportError("live study evidence has changed")
+    result = []
+    for values in selection.values():
+        for identity in values:
+            key = store._portable_lookup(identity)
+            if key is None:
+                raise StudyExportError("study identity is no longer accessible")
+            result.append(key)
+    return sorted(set(result))
+
+
 def _delivered(root: Path, notebook_key: str, wing: str) -> dict[str, str]:
     """Return category -> file name the last delivery plan said the notebook holds."""
     path = root / _DELIVERED
