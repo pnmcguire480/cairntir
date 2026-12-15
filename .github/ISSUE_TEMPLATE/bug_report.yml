@@ -6,7 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. Cairntir takes correctness seriously — every bug report matters.
+        Missing a version or steps? [Use the short feedback form](https://github.com/pnmcguire480/cairntir/issues/new?template=01-feedback.yml).
+
+        Issues are public. [Report security concerns privately](https://github.com/pnmcguire480/cairntir/blob/main/SECURITY.md#reporting-a-vulnerability).
   - type: textarea
     id: what-happened
     attributes:
@@ -58,5 +60,6 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Relevant logs / tracebacks
+      label: Short redacted error excerpt
+      description: Leave out API keys, memory databases, private transcripts and unreviewed diagnostic dumps.
       render: shell
