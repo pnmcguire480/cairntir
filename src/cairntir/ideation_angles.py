@@ -685,16 +685,15 @@ def _materialize(path: Path, content: bytes) -> None:
         raise ProjectionError("immutable angle snapshot conflicts; original bytes preserved")
     if state == "ready":
         return
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".angles-", delete=False) as handle:
-        temporary = Path(handle.name)
-        try:
+    temporary: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=".angles-", delete=False
+        ) as handle:
+            temporary = Path(handle.name)
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
-        except BaseException:
-            temporary.unlink(missing_ok=True)
-            raise
-    try:
         try:
             os.link(temporary, path)
         except FileExistsError:
@@ -703,7 +702,8 @@ def _materialize(path: Path, content: bytes) -> None:
                     "immutable angle target appeared with conflicting bytes"
                 ) from None
     finally:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _write_current(path: Path, generated: bytes) -> None:
@@ -727,12 +727,15 @@ def _write_current(path: Path, generated: bytes) -> None:
         content = before[:start] + block + before[end:]
     if content == before:
         return
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".ideation-", delete=False) as handle:
-        temporary = Path(handle.name)
-        handle.write(content)
-        handle.flush()
-        os.fsync(handle.fileno())
+    temporary: Path | None = None
     try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=".ideation-", delete=False
+        ) as handle:
+            temporary = Path(handle.name)
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
         if path.is_symlink():
             raise ProjectionError("current ideation note became a symlink")
         if before is None:
@@ -745,7 +748,8 @@ def _write_current(path: Path, generated: bytes) -> None:
                 raise ProjectionError("current ideation note changed during projection")
             os.replace(temporary, path)
     finally:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _project(store: Path, vault: Path, wing: str) -> dict[str, Any]:

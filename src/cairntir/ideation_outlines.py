@@ -1251,6 +1251,18 @@ def generate_outline_set(
     }
     replay = _replay(store, wing, base, binding, source_root)
     if replay is not None:
+        # An internally valid graph may still belong to another idempotency key.
+        preparation_receipt = store.workflow_receipt(base + ":prepare")
+        saved = preparation_receipt.result if preparation_receipt else None
+        retained = _Reader(store, wing).read(replay["ref"], "cairntir.outline-set.v1")
+        if (
+            not saved
+            or retained["prepared_ref"] != saved.get("prepared_ref")
+            or retained["context_ref"] != saved.get("context_ref")
+            or replay["requests"] != requests
+            or replay["context"] != context
+        ):
+            _fail("CORRUPT_ARTIFACT", "committed outline belongs to another preparation")
         return replay
 
     def prepare() -> dict[str, Any]:

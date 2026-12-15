@@ -1329,16 +1329,15 @@ def _previous_current(store: Store, wing: str, before: bytes | None) -> bytes | 
 def _write(path: Path, content: bytes, before: bytes | None) -> None:
     if before == content:
         return
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".channels-", delete=False) as handle:
-        temporary = Path(handle.name)
-        try:
+    temporary: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=".channels-", delete=False
+        ) as handle:
+            temporary = Path(handle.name)
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
-        except BaseException:
-            temporary.unlink(missing_ok=True)
-            raise
-    try:
         if _file(path) != before:
             _fail("CONFLICT", "projection target changed during preparation")
         if before is None:
@@ -1349,7 +1348,8 @@ def _write(path: Path, content: bytes, before: bytes | None) -> None:
         else:
             _replace_current(path, content, before)
     finally:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _replace_current(path: Path, content: bytes, before: bytes) -> None:
