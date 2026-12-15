@@ -23,14 +23,16 @@ from cairntir.config import model_cache_dir
 
 
 @asynccontextmanager
-async def _host(home: Path, *, compact: bool = False) -> AsyncIterator[ClientSession]:
+async def _host(
+    home: Path, *, compact: bool = False, host: str = "codex"
+) -> AsyncIterator[ClientSession]:
     server = StdioServerParameters(
         command=sys.executable,
         args=[
             "-m",
             "cairntir.mcp.server",
             "--host",
-            "codex",
+            host,
             *(["--code-mode"] if compact else []),
         ],
         cwd=home,

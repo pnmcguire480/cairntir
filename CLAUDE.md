@@ -88,7 +88,23 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-11-18 (Obsidian test results link)
+## Last Session - 2026-12-15 (memory pilot)
+
+This branch is a pilot based on 85868b33. The source version stays at 1.14.1.
+The standard 22-tool server now surfaces prediction evidence and current
+discoveries. The optional read-only profile offers two tools. See the
+[research and test guide](docs/research/code-mode.html) and
+[pilot signup](https://github.com/pnmcguire480/cairntir/issues/198).
+Use a separate checkout and run `uv run --locked --no-dev python scripts/try_memory.py`
+twice for a disposable trial. Never point the pilot at a real store.
+
+Eight frozen cases passed and six deliberate regressions were detected.
+The production-model smoke from the unpacked local wheel passed across
+three MCP processes. The two retrieval subset cases passed. Qualification
+of stable 2.0 remains open, including the 90% combined gate, independent
+reproduction and real-user pilot. No package or stable tag was released.
+
+## 2026-11-18 (Obsidian test results link)
 
 Linked the public [Obsidian plugin test report](https://github.com/pnmcguire480/cairntir/discussions/182#discussioncomment-19711541)
 from the README beside the showcase and setup guide. The report includes tested

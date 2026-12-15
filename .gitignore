@@ -76,6 +76,7 @@ Thumbs.db
 *.sqlite3
 cairntir.db
 .cairntir/
+.cairntir-pilot/
 embeddings_cache/
 
 # uv

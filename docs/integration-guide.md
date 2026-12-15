@@ -240,9 +240,12 @@ alone, which suits a model that can draft different text each time. A key record
 before 2.0.0a4 has no record of its evidence, so it still replays on the question
 and scope alone.
 
-Automatic reflection counts only uniquely bound Reason prediction/observation
-pairs. It keeps repeated claims separated by room and may propose a reviewable
-candidate, but it never corroborates or promotes one.
+Automatic Reason reflection counts only uniquely bound Reason prediction/observation
+pairs. The standard MCP server also reports repeated scored settlements for a claim
+in the same wing and room. An open prediction can show prior scores automatically.
+An explicit `cairntir_discover_scan` can save a reviewable candidate from trusted MCP
+settlements, keeping them separate from Reason episodes. Neither path corroborates
+or promotes a finding. See the [connected memory and read-only profile guide](research/code-mode.html).
 
 ### Rolling your own proposer — e.g. a local Gemma
 

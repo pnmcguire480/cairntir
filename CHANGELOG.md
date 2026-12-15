@@ -4,6 +4,8 @@
 
 ### Added
 
+- Ordinary recall, get and handoff can show the outcome of a prediction. Open repeats can show prior results for the same claim in the same room. Scored settlements surface repeated outcomes and counterexamples without writing a rule. The discovery scan can save a candidate for review.
+- An opt-in read-only MCP profile exposes search and bounded multi-step plans through `cairntir-mcp --code-mode`. See the [local comparison and usage guide](docs/research/code-mode.html).
 - A direct README link to the Obsidian plugin test results and reproduction checklist, with an invitation to test your own setup and report results.
 - HumanFlow narration can be written by the host model (R12). `HumanFlowRun.prepare` exports the read-only evidence bundle for a PALADIN Python run. `HostNarrationAdapter` returns the host's narration only for the bundle it was written against, checked by SHA-256, and the existing validator and `publish` path do the rest. The check ledger, failures, MISSING checks and PENDING stages stay in the published CodeGlass walkthrough, and no teach-back is implied. A real narrated walkthrough of a two-attempt run is kept with its tests in `tests/acceptance/humanflow_teaching_unit`. The local Ollama route is unchanged.
 - A real-browser workflow for the PALADIN UI stage (Q04). `tests/acceptance/paladin_ui_real` runs the existing UI worker and producer in headless Chromium 151.0.7922.34 against the frozen accessibility, keyboard, layout and visual fault fixtures, and checks each report with the frozen independent oracle. A capture is never its own approval: the baseline changes only through an explicit review, and a rejected change keeps the approved baseline. The browser, Playwright 1.62.1, pngjs and pixelmatch are not Cairntir dependencies; they come from a folder you prepare and name with `CAIRNTIR_Q04_TOOLS`, and the case skips without it.
@@ -11,6 +13,8 @@
 
 ### Fixed
 
+- Handoffs and session briefs check discovery revisions before surfacing them. Settling a withheld prediction can no longer copy its claim into an ordinary observation. Session-start discoveries now share the content budget.
+- Calibration checks contradictions across the complete visible wing. The audit reports when more than 100 essential drawers exist. Windows snapshot subprocesses no longer inherit the MCP input stream.
 - A connected Cairntir no longer stays silently empty when no memory policy was installed. Running any `cairntir` command registers the MCP server with Claude Code automatically, but only `cairntir init` writes the policy that tells the host to save, and the server's handshake carried no instructions. A host connected that way listed the tools, was never asked to call `cairntir_remember`, and the store kept 0 drawers with no error anywhere. The same gap applied to hosts with no file-backed policy surface at user scope (Cursor, Cline, Copilot CLI, OpenCode). The MCP `initialize` result now carries short memory-first instructions, so every host that honours server instructions is told that nothing is saved unless it calls `cairntir_remember`. When auto-registration connects Claude Code and `~/.claude/CLAUDE.md` has no complete Cairntir policy block, the CLI now says so on stderr and names `cairntir init --host claude --user`; it never writes that file itself. Found on 4 December 2026 on a Linux install whose store had stayed empty for 16 days.
 
 ## [1.14.1] - 2026-11-13
