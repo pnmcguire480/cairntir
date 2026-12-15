@@ -1727,7 +1727,7 @@ def _practice_review_input(path: Path, required: set[str]) -> dict[str, Any]:
 
     try:
         value = json.loads(path.read_text(encoding="utf8"), object_pairs_hook=unique)
-    except (OSError, UnicodeError, ValueError) as exc:
+    except (OSError, UnicodeError, ValueError, RecursionError) as exc:
         typer.echo("cairntir: invalid practice review input", err=True)
         raise typer.Exit(code=1) from exc
     if not isinstance(value, dict) or not required <= value.keys() <= required | {"supersedes_id"}:
@@ -1801,9 +1801,12 @@ def practice_review_observe(input_json: Path = typer.Argument(...)) -> None:  # 
     values = _practice_review_input(
         input_json, {"runtime_config", "contract", "stage_id", "practice_id", "observation"}
     )
+    raw = values["observation"]
+    if not isinstance(raw, dict):
+        typer.echo("cairntir: invalid practice review input", err=True)
+        raise typer.Exit(code=1)
 
     def observe(store: DrawerStore) -> dict[str, Any]:
-        raw = values["observation"]
         observation = PracticeObservation(**{**raw, "evidence_ids": raw.get("evidence_ids", ())})
         run = PaladinPythonRun(
             ManagedRuntime(store, config=values["runtime_config"]), contract=values["contract"]

@@ -65,6 +65,8 @@ def correct_agent(
     """Bind a correction to one exact source and atomically append its successor."""
     if store.transaction_active:
         raise CorrectionError("correction cannot run inside a caller transaction")
+    if not isinstance(content, str) or not content.strip():
+        raise CorrectionError("content must be nonempty text")
     try:
         _validate_ident(wing, "wing")
         content.encode("utf-8")
@@ -76,8 +78,6 @@ def correct_agent(
     _canonical_uuid(idempotency_key, "idempotency_key")
     if not isinstance(source_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", source_sha256):
         raise CorrectionError("source_sha256 must be a lowercase SHA256 digest")
-    if not isinstance(content, str) or not content.strip():
-        raise CorrectionError("content must be nonempty text")
     if model is not None and (not isinstance(model, str) or not model.strip()):
         raise CorrectionError("model must be nonempty text")
 
