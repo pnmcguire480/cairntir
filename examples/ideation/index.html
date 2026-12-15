@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A review across time zones · Cairntir ideation</title>
+<style>
+:root{color-scheme:light;--ink:#172d29;--teal:#086656;--paper:#fbfaf5;--line:#ccd5cc;--rust:#9e3f1b}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:1rem/1.6 system-ui,sans-serif}
+main,header,footer{width:min(1040px,90%);margin:auto}
+header{padding:2rem 0 3rem;border-bottom:2px solid}
+nav,small,dt{font:700 .78rem/1.5 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--teal)}
+nav{display:flex;justify-content:space-between;gap:1rem;border-top:4px solid var(--ink);padding:1rem 0}
+h1,h2,blockquote{font:normal clamp(2.5rem,6vw,5.5rem)/1.05 Georgia,serif;max-width:17ch;margin:2rem 0 1.5rem;letter-spacing:-.035em}
+h2{font-size:clamp(1.9rem,4vw,3rem);max-width:30ch;margin-top:.4rem}
+header p{font-size:1.15rem;max-width:63ch}
+section{padding:2.4rem 0;border-bottom:1px solid var(--line)}
+p,li{max-width:73ch}
+a{color:var(--teal);text-underline-offset:.23em;font-weight:600}
+small{color:var(--rust)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(21rem,100%),1fr));gap:2rem}
+aside{background:#e1eee4;padding:1.5rem}
+blockquote{font-size:1.8rem;max-width:34ch;margin:1rem 0}
+pre{padding:1.15rem 1.3rem;background:#162f2b;color:#edfff5;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+code{font-size:.9rem;overflow-wrap:anywhere}
+ol{padding-left:1.3rem}
+li{margin-bottom:.65rem}
+footer{padding:2rem 0 4rem}
+@media print{pre{border:1px solid;color:var(--ink);background:white}aside,pre{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<nav><span>Cairntir / ideation</span><span>Offline example</span></nav>
+<h1>A review across time zones</h1>
+<p>A volunteer maintainer signs off with a red check. What could they leave behind so the next reviewer can start without waiting for a reply?</p>
+</header>
+<main>
+<section class="grid">
+<div>
+<small>01 / The brief</small>
+<h2>One handoff, 21 angles</h2>
+<p>The host wrote 21 pitches for a hypothetical open-source team. Cairntir scores each pitch using two editorial judgments from the host. Removing a review obstacle carries 60% of the score. Ease of demonstration carries 40%.</p>
+<p>Read the <a href="brief.json">audience and objectives</a> and inspect the <a href="responses/angles.json">hooks, sources and scoring reasons</a>. These provisional scores have no measured audience outcomes.</p>
+</div>
+<aside>
+<small>Top pitch / 98.6 out of 100</small>
+<blockquote>Could the next reviewer reproduce your red check while you sleep?</blockquote>
+<p>Pin the commit. Give one test command. Show the expected and observed result. In the sample parser, <code>a,,b</code> loses its empty middle field.</p>
+<p><strong>Alternate pitch</strong> &nbsp; Keep an earlier review decision visible and attach the evidence that reversed it.</p>
+</aside>
+</section>
+<section>
+<small>02 / Try it</small>
+<h2>Choose what to produce</h2>
+<p>Run these commands from the checkout with the preview CLI installed. Pick an empty location. The demo uses local hash embeddings and a disposable database. Keep the database outside the vault.</p>
+<pre><code>mkdir review-vault
+cairntir ideation run --store review.db --vault review-vault --wing demo --offline-demo --brief examples/ideation/brief.json --responses examples/ideation/responses</code></pre>
+<p>This stops at the ranking. To carry the highest score through the full workflow in one command, include <code>--use-provisional</code> on the first run or run the following command now.</p>
+<pre><code>cairntir ideation run --store review.db --vault review-vault --wing demo --offline-demo --brief examples/ideation/brief.json --responses examples/ideation/responses --use-provisional</code></pre>
+<p>To steer the choice, run the same command with <code>--select decision-reversal</code> in place of <code>--use-provisional</code>. The example supplies full drafts for these two pitches. Choosing another ID requires new drafts from the host.</p>
+<p>Reopen the saved work without supplying the response files.</p>
+<pre><code>cairntir ideation show --store review.db --vault review-vault --wing demo --offline-demo</code></pre>
+<p>The JSON receipt lists the files in <code>vault_paths</code>. Open <code>review-vault/cairntir-sync/demo/ideation/current.md</code> in Obsidian to inspect the ranking. The <code>channels</code> folder contains the adaptations. Under <code>outlines</code>, open the set note to follow its links to individual shots and production tasks.</p>
+</section>
+<section>
+<small>03 / The output</small>
+<h2>Three ways to tell the story</h2>
+<div class="grid">
+<div><p>The <a href="responses/channels.json">channel drafts</a> use a discussion question about how much context to leave, an email with a reusable three-line note, and a video showing the missing field. Each flags its assumptions.</p><p>The <a href="responses/outlines.json">video plans</a> include a timed voice track, three shots with examples, transitions, a closing prompt and linked checks. The actions remain planned. No content is published.</p></div>
+<aside><small>30-second cut / failing-check</small>
+<dl><dt>00–04 seconds</dt><dd>Show the red badge and the incoming reviewer.</dd><dt>04–10</dt><dd>Freeze the failing revision on screen.</dd><dt>10–16</dt><dd>Reveal one reproducible command.</dd><dt>16–22</dt><dd>Box the empty field between two commas.</dd><dt>22–30</dt><dd>Ask where the missing field went and invite a reply.</dd></dl></aside>
+</div>
+</section>
+<section>
+<small>04 / Your own topic</small>
+<h2>Bring a new host response</h2>
+<ol>
+<li>Copy the example to a new folder. For a fresh wing, supply five provisional audience fields and their evidence in <code>brief.json</code>. Use <code>inferred</code> for new host guesses. On an existing wing, match the current profile and evidence exactly. A revised audience invalidates old drafts.</li>
+<li>Have your host write 20 to 40 distinct candidates using the example format. Each objective needs an integer score from 0 to 100 and a reason. The weights must add up to 100. Keep pitches concise. The selected source note has a 16 KiB limit.</li>
+<li>Calculate the brief digest with the command below from your new folder. Put the resulting value in <code>brief_sha256</code> on each response packet. A digest binds the files to the same inputs. It cannot authenticate authorship.</li>
+<li>Run the ranking. Then ask the host for the three channel adaptations and an outline using the chosen ID. Copy the selected angle exactly into the channel packet and its chosen channel hook into the outline packet. Preserve the example format, source IDs, assumptions, complete transitions and action dependencies. The video screen text limit is 120 UTF-8 bytes.</li>
+<li>Use the new paths and an explicit choice to save the plan. For ordinary memory, omit <code>--offline-demo</code> and use a separate store configured for production embeddings. Never switch embedding modes on the same store.</li>
+</ol>
+<pre><code>python -c "import hashlib,json,pathlib; b=json.loads(pathlib.Path('brief.json').read_text(encoding='utf-8')); print(hashlib.sha256(json.dumps(b,sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()).hexdigest())"</code></pre>
+</section>
+</main>
+<footer><strong>Evidence boundary.</strong> Codex authored the example drafts for this preview. The workflow reads host-supplied files without invoking a generation service. Model labels are declared by the caller. The existing outline reader labels injected files <code>injected_fixture</code>. This example measures neither a live provider nor the effectiveness of a published campaign.</footer>
+</body>
+</html>

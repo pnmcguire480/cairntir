@@ -787,7 +787,7 @@ def generate_angle_set(
         for field in identity.values():
             _text(field, 128)
         builtin = type(adapter) is OllamaAnglesAdapter
-        if identity["kind"] != ("ollama" if builtin else "fixture"):
+        if identity["kind"] not in ({"ollama"} if builtin else {"fixture", "host_response"}):
             raise ProjectionError("injected adapters cannot claim local transport provenance")
         with closing(_connection(store)) as conn:
             source = _ready_audience(conn, vault, wing)
@@ -844,7 +844,7 @@ def generate_angle_set(
         elif result["raw_request_sha256"] != _sha(bundle_bytes) or result[
             "raw_response_sha256"
         ] != _sha(_canonical({k: result[k] for k in ("actual_model", "done", "candidates")})):
-            raise ProjectionError("fixture exchange digest mismatch")
+            raise ProjectionError("supplied response digest mismatch")
         ranked = _rank(result["candidates"], checked_objectives, source["evidence"])
         with closing(_connection(store, write=True)) as conn:
             if _ready_audience(conn, vault, wing) != source:
@@ -875,9 +875,11 @@ def generate_angle_set(
                 "candidates": ranked,
                 "automatic_choice": ranked[0]["id"],
                 "adapter": identity,
-                "generation_provenance": "verified_local_adapter"
-                if builtin
-                else "fixture_unverified",
+                "generation_provenance": {
+                    "ollama": "verified_local_adapter",
+                    "host_response": "host_response_unverified",
+                    "fixture": "fixture_unverified",
+                }[identity["kind"]],
                 "model_exchange": {
                     k: result[k]
                     for k in ("actual_model", "raw_request_sha256", "raw_response_sha256")

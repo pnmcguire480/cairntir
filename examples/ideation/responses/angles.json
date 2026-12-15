@@ -1,0 +1,420 @@
+{
+  "model_id": "codex-host",
+  "done": true,
+  "brief_sha256": "71be8f0eb472df8edc1fb35ebd3e4c26881da44f612316cd9d45cbbf344126dd",
+  "candidates": [
+    {
+      "id": "failing-check",
+      "angle": "Leave one reproducible failing check before signing off.",
+      "hook": "Could the next reviewer reproduce your red check while you sleep?",
+      "relevance": "A command, a revision and the mismatch give the next reviewer a testable starting point.",
+      "source_ids": [
+        "gap",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 99,
+          "reason": "Directly answers which failure needs attention and how to see it."
+        },
+        "demonstration": {
+          "value": 98,
+          "reason": "One short command and its expected and observed output fit on a review card."
+        }
+      }
+    },
+    {
+      "id": "decision-reversal",
+      "angle": "Pair a reversed review decision with the evidence that changed it.",
+      "hook": "Which of two contradictory comments should the next reviewer follow?",
+      "relevance": "Old advice stays visible. A linked correction tells the next shift why the earlier choice no longer applies.",
+      "source_ids": [
+        "gap",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 98,
+          "reason": "Resolves conflicting guidance while keeping the earlier rationale inspectable."
+        },
+        "demonstration": {
+          "value": 96,
+          "reason": "A before-and-after pair and one failing case make the explanation easy to show."
+        }
+      }
+    },
+    {
+      "id": "baseline-run",
+      "angle": "Compare a failing test with the same test on the base branch.",
+      "hook": "Did this pull request actually turn the check red?",
+      "relevance": "Running the same check twice separates a new regression from a problem already on the default branch.",
+      "source_ids": [
+        "gap"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 96,
+          "reason": "Helps the next reviewer decide where an investigation belongs."
+        },
+        "demonstration": {
+          "value": 91,
+          "reason": "Two revisions take longer than one but the side-by-side result is clear."
+        }
+      }
+    },
+    {
+      "id": "flaky-sample",
+      "angle": "Log a small series of repeat runs against one unchanged commit.",
+      "hook": "The rerun went green. What happened on runs three and four?",
+      "relevance": "A short outcome sequence gives the next reviewer evidence of intermittence without declaring a fix.",
+      "source_ids": [
+        "gap",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 91,
+          "reason": "A mixed record prevents the next shift from treating a single retry as proof."
+        },
+        "demonstration": {
+          "value": 83,
+          "reason": "Four runs are easy to display but slow suites can exceed the handoff window."
+        }
+      }
+    },
+    {
+      "id": "untested-boundary",
+      "angle": "Name the boundary case that nobody has checked yet.",
+      "hook": "The happy path passed. Who tried an empty file?",
+      "relevance": "One explicitly untested input turns a broad request to review into a small investigation.",
+      "source_ids": [
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 92,
+          "reason": "Makes an open uncertainty actionable for a reviewer with little time."
+        },
+        "demonstration": {
+          "value": 96,
+          "reason": "A single input and expected outcome make a compact challenge."
+        }
+      }
+    },
+    {
+      "id": "minimal-fixture",
+      "angle": "Reduce a large bug report to the smallest failing example.",
+      "hook": "Can you make that import failure happen with two lines of CSV?",
+      "relevance": "A tiny reproducible fixture lets a remote maintainer work without access to the reporter's data.",
+      "source_ids": [
+        "desk",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 93,
+          "reason": "Cuts dependence on the original contributor and environment."
+        },
+        "demonstration": {
+          "value": 78,
+          "reason": "A tiny fixture is clear on screen, though isolating it can take several attempts."
+        }
+      }
+    },
+    {
+      "id": "environment-delta",
+      "angle": "Compare one version difference between CI and a local run.",
+      "hook": "Your laptop passes. Which runtime did the runner use?",
+      "relevance": "A toolchain mismatch is a concrete lead when a remote reviewer cannot reproduce a failure locally.",
+      "source_ids": [
+        "desk",
+        "gap"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 89,
+          "reason": "Useful when the failure depends on the runtime and the two runs differ."
+        },
+        "demonstration": {
+          "value": 95,
+          "reason": "Two version strings and a pinned rerun are simple to demonstrate."
+        }
+      }
+    },
+    {
+      "id": "trace-first",
+      "angle": "Link to the first useful failure in a cascading CI log.",
+      "hook": "What if the last hundred errors all point to one missing file?",
+      "relevance": "An anchored log excerpt saves the next shift from retracing a long cascade of symptoms.",
+      "source_ids": [
+        "gap"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 88,
+          "reason": "Gives a precise entry point but leaves the root cause to investigate."
+        },
+        "demonstration": {
+          "value": 97,
+          "reason": "A timestamp and a short excerpt fit into one comment."
+        }
+      }
+    },
+    {
+      "id": "dependency-order",
+      "angle": "Draw the order in which two dependent changes need review.",
+      "hook": "Why does this patch only make sense after the other one lands?",
+      "relevance": "Reviewers who arrive out of order can check the prerequisite before spending time on the dependent change.",
+      "source_ids": [
+        "desk",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 85,
+          "reason": "Clears a blocker for stacked changes, a narrower case than a routine review."
+        },
+        "demonstration": {
+          "value": 90,
+          "reason": "A pair of linked pull requests and an arrow convey the dependency."
+        }
+      }
+    },
+    {
+      "id": "negative-result",
+      "angle": "Preserve one plausible explanation the outgoing reviewer ruled out.",
+      "hook": "Did anyone already try clearing the cache?",
+      "relevance": "A negative result keeps the next reviewer from repeating an experiment without new evidence.",
+      "source_ids": [
+        "gap"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 96,
+          "reason": "Removes duplicate work when the earlier experiment had a clear outcome."
+        },
+        "demonstration": {
+          "value": 90,
+          "reason": "A short hypothesis, check and result are easy to quote from the review."
+        }
+      }
+    },
+    {
+      "id": "coverage-map",
+      "angle": "Mark which parts of a large diff have actually been inspected.",
+      "hook": "Which three files still need a second pair of eyes?",
+      "relevance": "A path-level coverage map lets two volunteers divide a review across short windows of availability.",
+      "source_ids": [
+        "desk",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 83,
+          "reason": "Helps coordinate larger reviews but cannot convey depth of inspection alone."
+        },
+        "demonstration": {
+          "value": 91,
+          "reason": "Marking a few files reviewed or pending is easy to show."
+        }
+      }
+    },
+    {
+      "id": "permission-gap",
+      "angle": "Separate a blocked check from a failing check on an outside contribution.",
+      "hook": "Is the test broken or does the fork lack permission to run it?",
+      "relevance": "A contributor can hand the next maintainer a specific permission question without sharing any credentials.",
+      "source_ids": [
+        "desk",
+        "gap"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 92,
+          "reason": "Clarifies an escalation that a contributor may be unable to resolve."
+        },
+        "demonstration": {
+          "value": 84,
+          "reason": "A pending status and the required role are visible, though access varies by project."
+        }
+      }
+    },
+    {
+      "id": "draft-vs-blocker",
+      "angle": "Distinguish optional review suggestions from merge blockers.",
+      "hook": "Would you hold the merge for this naming suggestion?",
+      "relevance": "Reviewers who missed the conversation can see which objections require a change before approval.",
+      "source_ids": [
+        "gap",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 93,
+          "reason": "Reduces ambiguity about whether a revision is needed."
+        },
+        "demonstration": {
+          "value": 94,
+          "reason": "Two labelled comments illustrate the distinction immediately."
+        }
+      }
+    },
+    {
+      "id": "time-window",
+      "angle": "State a reply window in UTC alongside an asynchronous fallback.",
+      "hook": "What can your reviewer do before you come back online?",
+      "relevance": "An explicit window and a fallback check respect volunteer schedules without creating an on-call obligation.",
+      "source_ids": [
+        "desk",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 80,
+          "reason": "Coordinates availability without solving the underlying technical question."
+        },
+        "demonstration": {
+          "value": 92,
+          "reason": "A time window and one independent task fit in a sentence."
+        }
+      }
+    },
+    {
+      "id": "failure-artifact",
+      "angle": "Save a short sanitized excerpt before temporary CI output disappears.",
+      "hook": "Will that link still open for tomorrow's reviewer?",
+      "relevance": "A minimal excerpt preserves the important failure details when a hosted log expires or becomes inaccessible.",
+      "source_ids": [
+        "gap"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 90,
+          "reason": "Makes the review less dependent on long-lived access to a particular log."
+        },
+        "demonstration": {
+          "value": 82,
+          "reason": "Redacting private details takes judgment and a second check."
+        }
+      }
+    },
+    {
+      "id": "branch-drift",
+      "angle": "Recheck whether review comments still apply after a force push.",
+      "hook": "Does the line you commented on still exist?",
+      "relevance": "A comparison between reviewed and current revisions helps a new reviewer avoid chasing obsolete findings.",
+      "source_ids": [
+        "desk",
+        "gap"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 95,
+          "reason": "Identifies when earlier feedback points to code that has changed."
+        },
+        "demonstration": {
+          "value": 89,
+          "reason": "Two revision IDs and one changed line are sufficient for an example."
+        }
+      }
+    },
+    {
+      "id": "contract-example",
+      "angle": "Turn an ambiguous requirement into a concrete input and output pair.",
+      "hook": "What should the parser return for a blank field?",
+      "relevance": "A specific example gives reviewers in different time zones a shared question to settle before editing code.",
+      "source_ids": [
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 90,
+          "reason": "Makes a disputed behavior explicit, though confirmation may still be needed."
+        },
+        "demonstration": {
+          "value": 98,
+          "reason": "The question and expected output are small enough for a single caption."
+        }
+      }
+    },
+    {
+      "id": "owner-queue",
+      "angle": "Give one unanswered question a named role and a fallback reviewer.",
+      "hook": "Who can actually answer the migration question?",
+      "relevance": "A role-based handoff avoids sending every unresolved question back to the sleeping author.",
+      "source_ids": [
+        "desk",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 81,
+          "reason": "Routes an existing question without requiring an immediate response."
+        },
+        "demonstration": {
+          "value": 87,
+          "reason": "A role and fallback fit on a card if the project knows its ownership boundaries."
+        }
+      }
+    },
+    {
+      "id": "revert-test",
+      "angle": "Write the observable condition that would justify rolling a change back.",
+      "hook": "What would make you undo this patch tomorrow?",
+      "relevance": "A rollback criterion gives the next maintainer a way to assess a concern before the author replies.",
+      "source_ids": [
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 84,
+          "reason": "Links the review to a future decision but may require post-merge evidence."
+        },
+        "demonstration": {
+          "value": 79,
+          "reason": "A sample trigger is easy to write and harder to verify during review."
+        }
+      }
+    },
+    {
+      "id": "docs-proof",
+      "angle": "Run one documented example against the proposed change.",
+      "hook": "Could a newcomer still follow the first example in the README?",
+      "relevance": "A reviewer can test a user-facing promise independently of the contributor's original development environment.",
+      "source_ids": [
+        "desk",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 86,
+          "reason": "Gives a clear independent task when the change affects documented behavior."
+        },
+        "demonstration": {
+          "value": 89,
+          "reason": "A short example is practical if setup is already available."
+        }
+      }
+    },
+    {
+      "id": "closing-receipt",
+      "angle": "Close the handoff with a reply that names the check and its new result.",
+      "hook": "How does the first reviewer know the baton arrived?",
+      "relevance": "A concise return note records what the next shift observed and what remains unresolved.",
+      "source_ids": [
+        "gap",
+        "goal"
+      ],
+      "scores": {
+        "continuity": {
+          "value": 88,
+          "reason": "Completes the exchange but depends on a reviewer picking up the task."
+        },
+        "demonstration": {
+          "value": 96,
+          "reason": "One reply with a result and a remaining question is easy to demonstrate."
+        }
+      }
+    }
+  ]
+}

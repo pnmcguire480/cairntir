@@ -1,0 +1,572 @@
+{
+  "model_id": "codex-host",
+  "brief_sha256": "71be8f0eb472df8edc1fb35ebd3e4c26881da44f612316cd9d45cbbf344126dd",
+  "responses": [
+    {
+      "idea_id": "failing-check",
+      "done": true,
+      "done_reason": "stop",
+      "hook": "Three fields went in. Only two came out.",
+      "response": {
+        "schema": "cairntir.outline-output.v1",
+        "request_id": "failing-check",
+        "outline": {
+          "title": "The last red check before sign-off",
+          "opening": {
+            "id": "open",
+            "text": "Three fields went in. Only two came out. The next reviewer has a red badge and an empty inbox.",
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "attribution": "generated_planning",
+            "assumption_ids": []
+          },
+          "key_points": [
+            {
+              "point": {
+                "id": "first",
+                "text": "The review belongs to a particular revision. Start with the version that actually produced the failure.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              },
+              "example": {
+                "id": "sample-1",
+                "text": "A mock pull request shows revision a41c9de beside a red test badge.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "hypothetical_example",
+                "assumption_ids": []
+              }
+            },
+            {
+              "point": {
+                "id": "second",
+                "text": "A single test command gives the incoming reviewer a way to ask the same question in a fresh checkout.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": [
+                  "access"
+                ]
+              },
+              "example": {
+                "id": "sample-2",
+                "text": "On the example branch, run pytest -q tests/test_csv.py::test_empty_field from the project root.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "hypothetical_example",
+                "assumption_ids": []
+              }
+            },
+            {
+              "point": {
+                "id": "third",
+                "text": "The mismatch is the part worth carrying forward. An empty field between two commas still occupies a column.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              },
+              "example": {
+                "id": "sample-3",
+                "text": "For a,,b the example parser returns two fields. The check expects three, including the empty middle field.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "hypothetical_example",
+                "assumption_ids": []
+              }
+            }
+          ],
+          "bridges": [
+            {
+              "from_component_id": "open",
+              "to_component_id": "first",
+              "bridge": {
+                "id": "take-1",
+                "text": "First, freeze the version that failed.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              }
+            },
+            {
+              "from_component_id": "first",
+              "to_component_id": "second",
+              "bridge": {
+                "id": "take-2",
+                "text": "With the revision fixed, narrow the run to one test.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              }
+            },
+            {
+              "from_component_id": "second",
+              "to_component_id": "third",
+              "bridge": {
+                "id": "take-3",
+                "text": "Now read what that test expected.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              }
+            },
+            {
+              "from_component_id": "third",
+              "to_component_id": "close",
+              "bridge": {
+                "id": "take-4",
+                "text": "That gap gives the next shift a concrete question.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              }
+            }
+          ],
+          "close": {
+            "id": "close",
+            "text": "The reviewer can now check whether splitting the row or cleaning the fields drops the empty cell.",
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "attribution": "generated_planning",
+            "assumption_ids": []
+          },
+          "cta": {
+            "id": "ask",
+            "text": "Try one handoff and tell us which detail you still needed.",
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "attribution": "generated_planning",
+            "assumption_ids": []
+          },
+          "finished_length": {
+            "unit": "seconds",
+            "estimate": 30,
+            "basis": {
+              "id": "timing",
+              "text": "Read only the 52-word voice track at about 104 words per minute. Play the captions over the narration. Hold each of the three evidence shots for six seconds, with four seconds to open and eight to close.",
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "attribution": "generated_planning",
+              "assumption_ids": []
+            }
+          },
+          "production_notes": [
+            {
+              "id": "voice",
+              "text": "Voice track for the entire clip. Three fields went in. Only two came out. Before you sign off, leave the commit that failed. Add the command for just this test. Show the row. See that gap between the commas? It counts as a field. Ask the next reviewer where it disappeared. What would you add to this handoff?",
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "attribution": "generated_planning",
+              "assumption_ids": []
+            },
+            {
+              "id": "capture",
+              "text": "Keep the red check in the upper third. Highlight the commit, enlarge the command, then draw a box around the empty middle cell. End with the question over the boxed cell. Mark every shot Example.",
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "attribution": "generated_planning",
+              "assumption_ids": []
+            }
+          ],
+          "assumptions": [
+            {
+              "id": "access",
+              "claim": "The incoming reviewer can check out the example revision and run the project tests locally.",
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "verification_action_id": "verify"
+            }
+          ],
+          "actions": [
+            {
+              "id": "verify",
+              "kind": "verification",
+              "text": "Use a disposable checkout to verify the example command resolves the named test and reproduces the missing middle field. Document any required setup.",
+              "component_ids": [
+                "second",
+                "sample-2"
+              ],
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "completion_checks": [
+                "Record the exact setup or access prerequisite that a second reviewer needs.",
+                "Keep the example marked hypothetical even after a rehearsal."
+              ],
+              "depends_on": []
+            },
+            {
+              "id": "record",
+              "kind": "production",
+              "text": "Record the example in a disposable project with three distinct close-ups. Add the opening card and the final question, then read the voice track over the cut.",
+              "component_ids": [
+                "open",
+                "first",
+                "second",
+                "third",
+                "voice",
+                "capture"
+              ],
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "completion_checks": [
+                "No real accounts, repository names or private logs appear in the recording.",
+                "The screen and narration agree on the position of the empty field."
+              ],
+              "depends_on": [
+                "verify"
+              ]
+            },
+            {
+              "id": "review",
+              "kind": "verification",
+              "text": "Play the silent cut at phone size, then time the narrated cut and check that the evidence stays readable.",
+              "component_ids": [
+                "timing",
+                "close",
+                "ask"
+              ],
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "completion_checks": [
+                "The export runs exactly thirty seconds and the final question remains visible for three seconds.",
+                "A reviewer watching without audio can identify the next check."
+              ],
+              "depends_on": [
+                "record"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "idea_id": "decision-reversal",
+      "done": true,
+      "done_reason": "stop",
+      "hook": "One comma changed my review.",
+      "response": {
+        "schema": "cairntir.outline-output.v1",
+        "request_id": "decision-reversal",
+        "outline": {
+          "title": "The comment that changed the review",
+          "opening": {
+            "id": "open",
+            "text": "One comma changed my review. Two comments now disagree about what the parser should keep.",
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "attribution": "generated_planning",
+            "assumption_ids": []
+          },
+          "key_points": [
+            {
+              "point": {
+                "id": "first",
+                "text": "The first reviewer suggested dropping blank fields. Show that advice before the correction so the disagreement is visible.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              },
+              "example": {
+                "id": "sample-1",
+                "text": "The first mock comment reads, Skip empty values before building the row.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "hypothetical_example",
+                "assumption_ids": []
+              }
+            },
+            {
+              "point": {
+                "id": "second",
+                "text": "A concrete input gives the next reviewer a way to check the disagreement. Dropping one field shifts every later column.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": [
+                  "access"
+                ]
+              },
+              "example": {
+                "id": "sample-2",
+                "text": "The example row a,,b puts b in column three. Remove the empty field and b lands in column two.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "hypothetical_example",
+                "assumption_ids": []
+              }
+            },
+            {
+              "point": {
+                "id": "third",
+                "text": "The correction belongs beside the original suggestion. Name the withdrawn advice and the behavior that replaces it.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              },
+              "example": {
+                "id": "sample-3",
+                "text": "A reply says, Withdraw my suggestion to skip blanks. Preserve the empty field. See the column-position test.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "hypothetical_example",
+                "assumption_ids": []
+              }
+            }
+          ],
+          "bridges": [
+            {
+              "from_component_id": "open",
+              "to_component_id": "first",
+              "bridge": {
+                "id": "take-1",
+                "text": "Start with the older comment.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              }
+            },
+            {
+              "from_component_id": "first",
+              "to_component_id": "second",
+              "bridge": {
+                "id": "take-2",
+                "text": "Then put the disputed row on screen.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              }
+            },
+            {
+              "from_component_id": "second",
+              "to_component_id": "third",
+              "bridge": {
+                "id": "take-3",
+                "text": "The shifted value explains the new rule.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              }
+            },
+            {
+              "from_component_id": "third",
+              "to_component_id": "close",
+              "bridge": {
+                "id": "take-4",
+                "text": "Follow the link back to the test.",
+                "source_ids": [
+                  "angle",
+                  "audience"
+                ],
+                "attribution": "generated_planning",
+                "assumption_ids": []
+              }
+            }
+          ],
+          "close": {
+            "id": "close",
+            "text": "The incoming reviewer can see which advice was withdrawn and inspect the reason before changing the parser.",
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "attribution": "generated_planning",
+            "assumption_ids": []
+          },
+          "cta": {
+            "id": "ask",
+            "text": "Pick a reversal in your review history. Can you trace it to a check?",
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "attribution": "generated_planning",
+            "assumption_ids": []
+          },
+          "finished_length": {
+            "unit": "seconds",
+            "estimate": 30,
+            "basis": {
+              "id": "timing",
+              "text": "Read only the 52-word voice track at about 104 words per minute. Play the captions over the narration. Hold each of the three evidence shots for six seconds, with four seconds to open and eight to close.",
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "attribution": "generated_planning",
+              "assumption_ids": []
+            }
+          },
+          "production_notes": [
+            {
+              "id": "voice",
+              "text": "Voice track for the entire clip. One comma changed my review. I suggested skipping empty fields. Watch the last value in this row. Remove the gap, and it slides into the wrong column. I withdrew that advice right under the old comment. Keep the gap. Link the test that proves why. Can your next reviewer follow that change?",
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "attribution": "generated_planning",
+              "assumption_ids": []
+            },
+            {
+              "id": "capture",
+              "text": "Use two mock comment cards with different timestamps. Slide b one column left when the blank disappears. Restore its position when the correction arrives. Underline the test link. Keep Example visible throughout.",
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "attribution": "generated_planning",
+              "assumption_ids": []
+            }
+          ],
+          "assumptions": [
+            {
+              "id": "access",
+              "claim": "The project keeps old review threads reachable and supports links to an individual comment.",
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "verification_action_id": "verify"
+            }
+          ],
+          "actions": [
+            {
+              "id": "verify",
+              "kind": "verification",
+              "text": "Check that someone with ordinary contributor access can open the earlier comment and follow its correction to the example test. Use a mock thread if access is restricted.",
+              "component_ids": [
+                "second",
+                "sample-2"
+              ],
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "completion_checks": [
+                "Record the exact setup or access prerequisite that a second reviewer needs.",
+                "Keep the example marked hypothetical even after a rehearsal."
+              ],
+              "depends_on": []
+            },
+            {
+              "id": "record",
+              "kind": "production",
+              "text": "Record the example in a disposable project with three distinct close-ups. Add the opening card and the final question, then read the voice track over the cut.",
+              "component_ids": [
+                "open",
+                "first",
+                "second",
+                "third",
+                "voice",
+                "capture"
+              ],
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "completion_checks": [
+                "No real accounts, repository names or private logs appear in the recording.",
+                "The screen and narration agree on the position of the empty field."
+              ],
+              "depends_on": [
+                "verify"
+              ]
+            },
+            {
+              "id": "review",
+              "kind": "verification",
+              "text": "Play the silent cut at phone size, then time the narrated cut and check that the evidence stays readable.",
+              "component_ids": [
+                "timing",
+                "close",
+                "ask"
+              ],
+              "source_ids": [
+                "angle",
+                "audience"
+              ],
+              "completion_checks": [
+                "The export runs exactly thirty seconds and the final question remains visible for three seconds.",
+                "A reviewer watching without audio can identify the next check."
+              ],
+              "depends_on": [
+                "record"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -92,21 +92,22 @@ def case(tmp_path, monkeypatch):
             "import _copy_locked_database; _copy_locked_database(Path(sys.argv"
             "[1]), Path(sys.argv[2]))"
         )
-        if len(command) == 5 and all(isinstance(value, str) for value in command):
-            destination = Path(command[4]).resolve()
+        if len(command) == 6 and all(isinstance(value, str) for value in command):
+            destination = Path(command[5]).resolve()
             expected = {
                 "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                "stdin": subprocess.DEVNULL,
                 "stdout": subprocess.PIPE,
                 "stderr": subprocess.PIPE,
+                "text": True,
             }
-            valid_kwargs = kwargs == expected or kwargs == dict(expected, text=True)
             if (
-                command[:4] == [sys.executable, "-c", helper, str(db.resolve())]
+                command[:5] == [sys.executable, "-P", "-c", helper, str(db.resolve())]
                 and destination.parent.parent == Path(tempfile.gettempdir()).resolve()
-                and destination.parent.name.startswith(("cairntir-context-", "cairntir-grant-"))
-                and destination.name in {db.name, "grant.db"}
+                and destination.parent.name.startswith("cairntir-context-")
+                and destination.name == db.name
                 and not destination.exists()
-                and valid_kwargs
+                and kwargs == expected
             ):
                 c.snapshot_helpers.append(command)
                 return original_popen(*args, **kwargs)

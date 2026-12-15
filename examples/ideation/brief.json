@@ -1,0 +1,85 @@
+{
+  "brief": "Give maintainers a review handoff they can try on one open-source pull request before logging off. Show a concrete example. Treat the project and any changes as hypothetical. Invite a reply about what the next reviewer still needs.",
+  "profile": {
+    "audience": {
+      "value": "Volunteer maintainers of small open-source projects who review pull requests across time zones.",
+      "source_ids": [
+        "desk"
+      ]
+    },
+    "channels": {
+      "value": "Developer discussion threads, a project newsletter and a thirty-second screen recording.",
+      "source_ids": [
+        "desk"
+      ]
+    },
+    "pain": {
+      "value": "The next reviewer inherits a red check and old decisions without knowing what was tried or why a choice changed.",
+      "source_ids": [
+        "gap"
+      ]
+    },
+    "sophistication": {
+      "value": "Readers know commits, CI logs and test assertions. They can reproduce failures without a Git tutorial.",
+      "source_ids": [
+        "desk"
+      ]
+    },
+    "desired_outcome": {
+      "value": "Leave the next reviewer one verifiable next step and enough evidence to act without waking the author.",
+      "source_ids": [
+        "goal"
+      ]
+    }
+  },
+  "evidence": {
+    "desk": {
+      "kind": "inferred",
+      "content": "Proposed audience for this public example. Small volunteer teams already read CI logs, communicate asynchronously and trade short review notes.",
+      "supports": [
+        "audience",
+        "channels",
+        "sophistication"
+      ]
+    },
+    "gap": {
+      "kind": "inferred",
+      "content": "Example situation. A maintainer signs off with a failing test, a revised decision and several older suggestions still visible on the pull request.",
+      "supports": [
+        "pain"
+      ]
+    },
+    "goal": {
+      "kind": "inferred",
+      "content": "Editorial objective. The next reviewer should be able to inspect the evidence and try one bounded check before asking for a reply.",
+      "supports": [
+        "desired_outcome"
+      ]
+    }
+  },
+  "objectives": [
+    {
+      "id": "continuity",
+      "criterion": "How directly does this remove a specific obstacle for the next reviewer?",
+      "weight": 60
+    },
+    {
+      "id": "demonstration",
+      "criterion": "Can a maintainer demonstrate and check the idea on one pull request during a short handoff?",
+      "weight": 40
+    }
+  ],
+  "outline_request": {
+    "hook_id": "short-video",
+    "format_id": "thirty-second-concept",
+    "finished_length": {
+      "unit": "seconds",
+      "minimum": 30,
+      "maximum": 30
+    },
+    "production_constraints": [
+      "Show a mock pull request without contributor details. Label all sample results as examples.",
+      "Use large captions, no background music and a single screen recording. Keep the spoken script under 65 words."
+    ]
+  }
+}
