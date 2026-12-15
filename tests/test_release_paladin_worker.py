@@ -119,7 +119,8 @@ def test_owned_tree_stops_once_and_preserves_exit_evidence(native, tmp_path, sto
 
     job.start(durable)
     assert native.events == ["assign", "recorded", "resume"]
-    assert job.pid == 93 and job.poll() is None
+    initial = job.poll()
+    assert job.pid == 93 and initial is None
     options = native.launch.call_args.kwargs
     assert options["env"] == {"SCOPE": "local"}
     assert options["stdin"] == subprocess.DEVNULL
@@ -140,9 +141,13 @@ def test_owned_tree_stops_once_and_preserves_exit_evidence(native, tmp_path, sto
     assert job.closed and state["job_active_processes"] == 0
     assert state["job_total_processes"] == 2
     assert inventory(tmp_path / "logs") == {"stdout.txt": b"abcd", "stderr.txt": b"err"}
-    assert job.cancel() == job.close() == job.poll() == state
+    cancelled = job.cancel()
+    closed = job.close()
+    polled = job.poll()
+    assert cancelled == closed == polled == state
     state["errors"].append("mutated receipt")
-    assert job.close()["errors"] == []
+    repeated = job.close()
+    assert repeated["errors"] == []
     native.kernel.CloseHandle.assert_called_once_with(17)
     native.child._handle.Close.assert_called_once_with()
     assert native.kernel.TerminateJobObject.call_count == int(stop != "exited")
@@ -171,7 +176,8 @@ def test_ownership_failures_never_hide_uncertainty(native, tmp_path, failure):
         with pytest.raises(worker.OwnedProcessError) as raised:
             job.start(record)
         state = raised.value.state
-        assert state == job.close()
+        closed = job.close()
+        assert state == closed
         assert state["errors"][0]["stage"] == ("resume" if failure == "resume" else "assign")
         if failure != "resume":
             native.ntdll.NtResumeProcess.assert_not_called()

@@ -97,6 +97,10 @@ all four with routing. The wider Windows check passed 315 tests and 60 subtests
 with one slow case deselected. The five-drawer control retained identical
 essential evidence while reducing the response from 8,769 to 2,111 characters.
 The separate read-only profile and the standard 22-tool catalog remain available.
+At 055851677d, CI reconciled 3,599 selected tests and measured 91.76% combined
+coverage. A separate code scan still flagged release tests and import cycles.
+The follow-up moves diagnostic logging out of the server so embedding alone no
+longer loads the transport. Cancellation and closure now run outside assertions.
 
 The preview again enforces the 90% combined floor. The earlier 94a10399
 measurement was 88.08%. New regression tests cover correction scope, recovery,

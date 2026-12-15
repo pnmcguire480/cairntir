@@ -82,6 +82,7 @@ def _question(store):
 @pytest.mark.parametrize("registry", ["task", "managed", "question"])
 @pytest.mark.parametrize("damage", ["malformed", "rebound"])
 def test_damaged_receipts_cannot_report_a_clean_register(store, tmp_path, registry, damage):
+    runtime = None
     if registry == "question":
         _question(store)
         operation = "cairntir.question-open.v1"
@@ -109,6 +110,7 @@ def test_damaged_receipts_cannot_report_a_clean_register(store, tmp_path, regist
         with pytest.raises(QuestionError, match=reason):
             list_questions(store, wing="release")
     elif registry == "managed":
+        assert runtime is not None
         with pytest.raises(ManagedRuntimeError, match=reason):
             runtime.brief()
     else:
@@ -121,6 +123,7 @@ def test_damaged_receipts_cannot_report_a_clean_register(store, tmp_path, regist
     if registry == "question":
         assert list_questions(store, wing="release")["questions"][0]["status"] == "open"
     else:
+        assert runtime is not None
         assert runtime.brief()["status"] == "ready"
 
 

@@ -16,6 +16,8 @@
 
 ### Fixed
 
+- Writing embedding diagnostics no longer imports the MCP server. Both still write to the same local log.
+
 - Outline retries verify that the saved draft or failure belongs to the same preparation. Interrupted angle and channel exports remove temporary files after closing them.
 - The browser verification worker refuses to seal results when the producer changes or removes its request. Invalid correction text and malformed practice observations now return validation errors.
 

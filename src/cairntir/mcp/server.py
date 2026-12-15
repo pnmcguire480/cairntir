@@ -22,6 +22,7 @@ from pydantic import ValidationError
 
 from cairntir import __version__
 from cairntir.config import db_path
+from cairntir.diagnostics import trace as _trace
 from cairntir.errors import CairntirError, EmbeddingError, MCPError
 from cairntir.handoff import DEFAULT_BUDGET_CHARS
 from cairntir.hosts import MCP_SERVER_INSTRUCTIONS, TRANSCRIPT_HOSTS
@@ -35,27 +36,6 @@ from cairntir.transcript import DEFAULT_RECOVERY_BUDGET_CHARS, RecoveryContext
 from cairntir.update import maybe_check_in_background, pending_update_banner
 
 _SERVER_NAME = "cairntir"
-
-
-def _trace(message: str) -> None:
-    """Append a timestamped diagnostic line to ``cairntir_home() / mcp.log``.
-
-    Stderr is captured by Claude Code and not easily inspectable;
-    a log file in the user's Cairntir home is. Best-effort: an OSError
-    here means the home dir isn't writable, in which case we silently
-    skip — diagnostics should never crash the server.
-    """
-    try:
-        from datetime import UTC, datetime
-
-        from cairntir.config import cairntir_home
-
-        log_path = cairntir_home() / "mcp.log"
-        stamp = datetime.now(UTC).isoformat(timespec="milliseconds")
-        with log_path.open("a", encoding="utf-8") as fh:
-            fh.write(f"{stamp} pid={os.getpid()} {message}\n")
-    except (OSError, ImportError):
-        return
 
 
 _WARMUP_ENABLE_ENV_VAR: Final[str] = "CAIRNTIR_ENABLE_EMBEDDER_WARMUP"

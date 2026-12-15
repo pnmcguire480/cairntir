@@ -31,6 +31,7 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
+from cairntir.diagnostics import trace
 from cairntir.errors import EmbeddingError
 from cairntir.memory.artifacts import MissingArtifactsError, PinnedArtifacts
 
@@ -432,19 +433,8 @@ class SentenceTransformerProvider:
 
 
 def _embed_trace(message: str) -> None:
-    """Best-effort diagnostic trace into the MCP server log.
-
-    Embedder code can be reached from many call paths (CLI, MCP server,
-    direct Python). Only the MCP server has a log file; in other
-    contexts, fall through silently. We reuse the MCP server's
-    ``_trace`` helper to keep one timeline across the whole stack.
-    """
-    try:
-        from cairntir.mcp.server import _trace as _mcp_trace
-
-        _mcp_trace(f"embed: {message}")
-    except (ImportError, OSError):
-        return
+    """Write to the shared log without loading the MCP server during embedding."""
+    trace(f"embed: {message}")
 
 
 def _cached_hub_snapshot(source: str, cache: Path) -> Path | None:
