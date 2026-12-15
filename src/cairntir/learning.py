@@ -770,17 +770,22 @@ def brief_discoveries(
         return [], None
     now = datetime.now(UTC)
 
-    def usable(key: int) -> Drawer | None:
+    def usable(key: int, *, cited: tuple[int, ...] = ()) -> Drawer | None:
         # A filtered scan can hide a withdrawal. Ask for the whole family of
         # this particular record, including expired and out-of-scope successors.
         try:
             family = store.reference_family(key)
         except AccessDenied:
             return None
-        if len(family) != 1:
+        # A lesson may deliberately compare a source and its successor (e.g.
+        # immediate and delayed teach-backs). Both must pass every check below.
+        if len(family) > 2 or any(row.id != key and row.id not in cited for row, _ in family):
             return None
-        drawer, receipt = family[0]
-        if drawer.id != key or drawer.wing != wing or drawer.layer is Layer.DEEP:
+        source = next((record for record in family if record[0].id == key), None)
+        if source is None:
+            return None
+        drawer, receipt = source
+        if drawer.wing != wing or drawer.layer is Layer.DEEP:
             return None
         if _exclusions((drawer, receipt), now):
             return None
@@ -793,7 +798,7 @@ def brief_discoveries(
             if (
                 leaf is not None
                 and item.evidence_ids
-                and all(usable(key) for key in item.evidence_ids)
+                and all(usable(key, cited=item.evidence_ids) for key in item.evidence_ids)
             ):
                 selected.append(leaf)
                 if len(selected) == limit:

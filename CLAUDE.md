@@ -107,6 +107,9 @@ status snapshot fixture. Startup, handoff and task briefs now verify each
 lesson and its evidence against complete successor histories. The original
 status packet remains pinned. Its transport checks now exercise safe-path mode,
 isolated input and a real snapshot alongside the failure controls.
+When a lesson compares immediate and delayed scores, both cited stages remain
+eligible together. An uncited follow-up withholds that comparison from the
+automatic brief until it is reviewed.
 
 ## 2026-12-15 (memory pilot)
 

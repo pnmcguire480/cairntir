@@ -119,6 +119,34 @@ def test_correction_of_a_source_withholds_its_lesson_even_when_correction_is_pri
     assert "Prefer the fast path" in json.loads(b.get(drawer_id=2))["content"]
 
 
+def test_comparison_requires_both_stages_and_no_unreviewed_followup(db):
+    b = CairntirBackend(db)
+    db.add(Drawer(wing="demo", room="quiz", content="First score 100%"))
+    db.add(Drawer(wing="demo", room="quiz", content="Later score 80%", supersedes_id=1))
+    b.discover(
+        wing="demo",
+        title="Retention fell by twenty points",
+        summary="Compare the two reviewed answers",
+        novelty="user",
+        evidence_ids=[1, 2],
+        state="candidate",
+    )
+    token = issue_grant(
+        db,
+        scopes=[{"wing": "demo", "rooms": ["quiz", "discoveries"]}],
+        capabilities=["read"],
+    )
+    reader = CairntirBackend(bind_grant(db, token))
+    for backend in (b, reader):
+        assert "Retention fell" in backend.handoff(wing="demo")
+        assert "Retention fell" in backend.session_start(wing="demo")
+    db.add(Drawer(wing="demo", room="private", content="Regraded score", supersedes_id=2))
+    for backend in (b, reader):
+        assert "Retention fell" not in backend.handoff(wing="demo")
+        assert "Retention fell" not in backend.session_start(wing="demo")
+    assert "Regraded score" not in reader.handoff(wing="demo")
+
+
 def test_malformed_discovery_does_not_disable_ordinary_brief(db):
     b = CairntirBackend(db)
     b.remember(wing="demo", room="build", content="Independent fact")
