@@ -1,9 +1,32 @@
 # Contributing
 
-Read [ETHOS.md](ETHOS.md), the [current brief](CLAUDE.md), and the
-[plan map](plans/README.md). Keep changes focused on shared project memory.
+## Share feedback or ask for help
+
+[Tell us what happened](https://github.com/pnmcguire480/cairntir/issues/new?template=01-feedback.yml)
+even if your first install stopped halfway. We welcome reports from people
+who have never written code and experienced developers alike. Bugs, upgrade
+trouble, confusing instructions, missing features and differences between
+computers or AI assistants all help us improve Cairntir.
+
+Tell us what you tried, what you expected and what happened. If you know
+them, add the steps, Cairntir version, operating system and AI assistant.
+You can skip anything you don't know. You don't need to repeat the problem,
+diagnose it, install developer tools or submit code.
+
+If you find a matching [issue](https://github.com/pnmcguire480/cairntir/issues),
+add your experience there. If you're unsure, start a new report. The
+[issue chooser](https://github.com/pnmcguire480/cairntir/issues/new/choose)
+also offers detailed bug and feature forms.
+
+**Issues are public.** Share only a short, redacted error excerpt. Leave
+out API keys, memory databases, private transcripts and unreviewed diagnostic
+dumps. For unintended access, data exposure or other security concerns,
+follow the [private reporting instructions](SECURITY.md#reporting-a-vulnerability).
 
 ## Development
+
+Read [ETHOS.md](ETHOS.md), the [current brief](CLAUDE.md), and the
+[plan map](plans/README.md). Keep changes focused on shared project memory.
 
 Use Python 3.11–3.13 and [uv](https://docs.astral.sh/uv/).
 
@@ -98,7 +121,5 @@ docstrings, and Ruff formatting. Do not add dependencies without discussion.
 Never edit `lineage/`; it is attribution and read-only historical evidence.
 Keep executable commitments when retiring an old plan.
 
-Report reproducible bugs through GitHub issues. Propose features against the
-[roadmap](docs/roadmap.md) before implementing them. Security reports follow
-[SECURITY.md](SECURITY.md), not public issues. The
+Propose features against the [roadmap](docs/roadmap.md) before implementing them. The
 [code of conduct](CODE_OF_CONDUCT.md) applies to all contributions.

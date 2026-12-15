@@ -90,7 +90,16 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-12-04 (1.14.2 published; CI false failures)
+## Last Session - 2026-12-15 (first visit)
+
+The README traces a prediction through a real test and links to the source
+revision that matches the example. The isolated test, README and link tests,
+and strict docs build passed. The short feedback form for #181 only requires
+a description. GitHub enables it after integration into the default branch.
+The published package description stays unchanged until a new release.
+Use #198 for pilot signups and #199 for separate v2 preview evidence.
+
+## Previous Session - 2026-12-04 (1.14.2 published; CI false failures)
 
 A Linux install of 1.14.1 held 0 drawers for 16 days: CLI auto-registration
 connects Claude Code without a policy file, and the MCP handshake carried no

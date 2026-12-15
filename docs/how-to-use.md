@@ -4,6 +4,9 @@
 
 ## Install
 
+Stuck on your first install? [Ask for help or share feedback](#share-feedback-or-ask-for-help)
+even if you don't know what went wrong.
+
 You need Python 3.11+ and a shell. You do **not** need Claude Code
 installed. Cursor, Codex, and Qwen Code are first-class hosts too.
 
@@ -228,5 +231,15 @@ That is the North Star. Details live in the repository README.
   on a Cursor-only machine. Cursor and Qwen still got wired.
 - **Wrong Python / venv.** `cairntir init --user --force --host all`.
 
-File a bug at
-[github.com/pnmcguire480/cairntir/issues](https://github.com/pnmcguire480/cairntir/issues).
+## Share feedback or ask for help
+
+[Open the short feedback form](https://github.com/pnmcguire480/cairntir/issues/new?template=01-feedback.yml)
+for setup trouble, bugs, confusing instructions or ideas. Tell us what you
+tried, what you expected and what happened. Include your Cairntir version,
+operating system and AI assistant if you know them. A few words are enough.
+The [issue chooser](https://github.com/pnmcguire480/cairntir/issues/new/choose)
+also has detailed bug and feature forms.
+
+Issues are public. Remove personal details from any short error excerpt.
+Keep API keys, memory databases, private transcripts and unreviewed diagnostic
+dumps out of your report. [Report security concerns privately](https://github.com/pnmcguire480/cairntir/blob/main/SECURITY.md#reporting-a-vulnerability).

@@ -1,0 +1,29 @@
+name: Share feedback or ask for help
+description: Tell us about a problem, confusing instructions, a missing feature or an idea.
+labels: ["triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        First install or daily use, a short report helps. You can skip technical details or write “unknown”.
+
+        **This report is public.** Leave out API keys, memory databases, private transcripts and unreviewed diagnostic dumps. [Report security concerns privately](https://github.com/pnmcguire480/cairntir/blob/main/SECURITY.md#reporting-a-vulnerability).
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What happened or what would you change?
+      description: Tell us what you tried, what you expected and what happened. Suggestions are welcome too.
+      placeholder: I installed Cairntir and reopened my assistant. I expected the memory tools to appear, but I couldn't find them.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: What were you using?
+      description: Include the Cairntir version, operating system and AI assistant if you know them.
+      placeholder: Windows 11, Codex, Cairntir version unknown
+  - type: textarea
+    id: details
+    attributes:
+      label: Any other clues?
+      description: Add steps you remember, differences between devices or a short error excerpt with private details removed.

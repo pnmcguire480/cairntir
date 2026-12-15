@@ -6,12 +6,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before proposing a feature, please re-read `docs/concept.md`. Cairntir is deliberately minimal — we say no to most features. Please argue for *why* this one serves the north star (killing cross-chat amnesia).
+        Tell us how your idea would help Cairntir remember work across chats. You can also [share a quick suggestion](https://github.com/pnmcguire480/cairntir/issues/new?template=01-feedback.yml).
+
+        Issues are public. Leave out API keys, memory databases, private transcripts and unreviewed diagnostic dumps. [Report security concerns privately](https://github.com/pnmcguire480/cairntir/blob/main/SECURITY.md#reporting-a-vulnerability).
   - type: textarea
     id: problem
     attributes:
       label: What problem does this solve?
-      description: Describe the pain point. Not the feature yet — the pain.
+      description: What gets in your way today?
     validations:
       required: true
   - type: textarea

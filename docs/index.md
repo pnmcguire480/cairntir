@@ -1,10 +1,22 @@
 # Cairntir
 
-Local-first, persistent memory shared by coding agents through MCP.
+Cairntir helps your next coding session find what the last one tried.
+It saves project records on your machine. Connected agents can reopen
+the same evidence through the Model Context Protocol (MCP).
 
-Start with [installation and usage](how-to-use.md), then read
-[concepts and data handling](concept.md) for retrieval budgets, provenance,
-transcript recovery, backup, and portability.
+## Start with one question
+
+- **Can my agent pick up where I left off?** [Install Cairntir](how-to-use.md)
+  and [check a saved task in a new chat](how-to-use.md#check-it-worked).
+- **Where does a memory go?** [Walk through one test](https://github.com/pnmcguire480/cairntir/blob/85868b338c6b22d33b9a4556cd4120259a24e565/tests/integration/test_seams.py#L123-L154).
+  Find the prediction, the observation and the line that links the two.
+- **What stays private?** [Read how storage, backup and access work](concept.md).
+- **What is changing in v2?** [Join the preview](https://github.com/pnmcguire480/cairntir/issues/198)
+  to try repeated predictions in a disposable folder. The published package and preview are separate.
+- **Stuck or curious?** [Tell us what happened](how-to-use.md#share-feedback-or-ask-for-help).
+  A first impression is enough.
+
+## Work with your records
 
 [Set up Obsidian with Cairntir](obsidian-setup.md) with an agent-first prompt,
 manual installation steps, and ideas for your own project dashboards.
