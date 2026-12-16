@@ -4,7 +4,13 @@
 
 Cairntir provides verbatim local memory, provenance, whole-drawer handoff,
 semantic and structural recall, prediction settlements, calibration, discovery
-review, and recipes over a 21-tool MCP surface.
+review, and recipes over a 22-tool MCP surface.
+
+The [connected memory preview](research/code-mode.html) shows how ordinary
+recall, settlements and discovery review work together and documents the
+optional two-tool read profile. The seven open criteria in the
+[alpha record](https://github.com/pnmcguire480/cairntir/blob/main/ALPHA.md)
+remain open.
 
 [1.8.0](release/v1.8.0.md) added bounded, opt-in transcript recovery for
 Claude Code, Codex, and Qwen Code, with an honest unsupported receipt for Cursor.

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cairntir 2.0 readiness • Connected memory and Code Mode</title>
+<style>
+:root{--ink:#142f31;--teal:#09685a;--line:#cbd8d1;--paper:#fafaf6;--light:#e6f2ed;--accent:#a04318}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.58 system-ui,sans-serif}
+main{width:min(100% - 2.2rem,930px);margin:0 auto;padding:2.5rem 0 4rem}
+header{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:space-between;border-bottom:2px solid var(--teal);padding-bottom:.9rem}
+header,small,.tag{font:650 .76rem/1.5 system-ui;letter-spacing:.09em;text-transform:uppercase;color:var(--teal)}
+h1,h2{font-family:Georgia,serif;letter-spacing:-.035em;font-weight:normal;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(2.6rem,6vw,4.7rem);max-width:18ch;margin:.6em 0 .35em}
+h2{font-size:clamp(1.85rem,4vw,2.6rem);margin:0 0 .45em}
+p,li{max-width:78ch}
+a{color:var(--teal);text-underline-offset:.18em}
+section{border-top:1px solid var(--line);margin-top:2.35rem;padding-top:1.7rem}
+.lede{font:1.35rem/1.45 Georgia,serif;max-width:58ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-top:2rem;gap:1.25rem}
+.stats div{padding-top:.7rem;border-top:3px solid var(--teal)}
+.stats strong{display:block;font:2.6rem/1.35 Georgia;color:var(--teal)}
+nav{display:flex;gap:1.25rem;flex-wrap:wrap;margin-top:1rem;font-size:.95rem}
+summary{cursor:pointer;font-weight:600;color:var(--teal)}
+details{border-bottom:1px solid var(--line);padding:.8rem 0}
+details p{margin:.5rem 0}
+caption{text-align:left;font-weight:600;margin-bottom:.7rem}
+.stats span,figcaption,footer{font-size:.92rem}
+figure{margin:1.5rem 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:.72em .6em;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead{background:var(--light)}
+td:last-child{font-weight:650;color:var(--teal)}
+figcaption{margin-top:1em}
+code,pre{font: .9em/1.55 Consolas,monospace}
+code{overflow-wrap:anywhere;background:var(--light);padding:.08em .24em}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#eefbf4;background:var(--ink);padding:1.1em;border-radius:6px}
+aside{border-left:4px solid var(--accent);background:#f7ede3;padding:1em 1.25em;margin:1.6em 0}
+ol,ul{padding-left:1.25rem}li+li{margin-top:.6rem}
+footer{border-top:2px solid var(--teal);padding:1rem 0;margin-top:3rem}
+@media(max-width:600px){body{font-size:16px}main{padding-top:1rem}table{font-size:.82rem}th,td{padding:.6em .18em}.stats strong{font-size:2.1rem}}
+@media print{body{font-size:11pt}main{padding:0;width:100%}figure,pre,aside,li{break-inside:avoid}h2{break-after:avoid}pre{color:inherit;border:1px solid var(--line)}}
+</style>
+<main>
+<header><span>Cairntir / Engineering research</span><span>15 December 2026 · Local preview</span></header>
+<nav aria-label="Report"><a href="#loop">Memory loop</a><a href="#measure">Results</a><a href="#research">Research</a><a href="#setup">Setup</a><a href="#release">Release review</a><a href="#pilot">Pilot</a></nav>
+<h1>What happened last time?</h1>
+<p class="lede">Cairntir can now answer that question when you reopen a prediction. It keeps the original words, shows what actually happened and links back to the observations behind its count.</p>
+<div class="stats"><div><strong>8 of 8</strong><span>Independent acceptance tests passed</span></div><div><strong>6 of 6</strong><span>Injected regressions detected</span></div><div><strong>28 of 35</strong><span>Roadmap criteria marked complete</span></div></div>
+<aside><b>Preview only.</b> Stable 2.0 is still under review. The original memory loop results below predate automatic routing. An existing installation needs the updated server and a fresh connection.</aside>
+<section id="automatic">
+<h2>Ask the question in your own project</h2>
+<p>The usual server can now choose Code Mode during recall. Your assistant sends the question and project name. Cairntir ranks the candidates once, checks their recorded fields locally and uses the response budget for matches. You keep all 22 tools. No second server or special command is needed.</p>
+<table><caption>Try these questions</caption>
+<thead><tr><th scope="col">Ask</th><th scope="col">What comes back</th></tr></thead>
+<tbody>
+<tr><td>Which cache predictions failed?</td><td>Records with a verified failed outcome. An open prediction, a disputed verdict and a note containing the word “failed” do not qualify.</td></tr>
+<tr><td>Show me the essential memories about the archive.</td><td>Matches from the essential layer. You can also ask for identity, deep or on-demand memories.</td></tr>
+<tr><td>What is our current database decision?</td><td>The current record when the evidence supports a unique choice. “List superseded decisions” asks for history.</td></tr>
+<tr><td>Compare failed and held predictions.</td><td>Ordinary search keeps both sides available. Ambiguous questions do not activate a filter.</td></tr>
+</tbody></table>
+<p><b>What the receipt means.</b> A text reply names the filter and candidate count. A budgeted reply includes <code>selection</code> with the filter, count and scan status. A match can still be withheld or omitted to fit. An empty selection means no verified match among the authorized candidates. It makes no claim about the rest of the project.</p>
+<p>The host must call <code>cairntir_recall</code> with one wing and keep the request recognizable. The rules cover specific English phrases and up to 20 candidates (10 by default). Ordinary lookups, unscoped searches, checkpoints, transcript recovery and writes keep their existing paths. A denied read stops. Standard recall continues to count access. Stored text cannot select a tool or authorize an action.</p>
+<aside><b>One controlled comparison.</b> With five synthetic records and the same 194-character request, the ordinary response went from 8,769 characters to 2,111. The complete essential record matched field for field. Both calls used the same 22-tool connection. Only the control disabled recognition. This measures message size on one example. It does not measure latency, tokens or bills. <a href="code-mode-measurement.json">Inspect the counts</a>.</aside>
+</section>
+<section id="loop">
+<h2>How the memory loop works</h2>
+<p>The original BrainStormer workflow relied on a session wrap-up. Here the host can keep using the standard 22 tools. These connections work as part of the normal read and write paths.</p>
+<ol>
+<li><b>Record a prediction.</b> Save a claim and a predicted outcome with the memory. The host still has to call <code>cairntir_remember</code>. A chat message alone saves nothing.</li>
+<li><b>Record the result when known.</b> A settlement appends the observation. A surprise with no explicit verdict stays unscored. After three eligible scores on the same claim in the same wing and room the reply counts both successes and failures. It never promotes a rule.</li>
+<li><b>Reopen the work.</b> Recall, get and handoff attach the verdict where evidence permits. An open repeat can show earlier outcomes without a separate scan. Multiple observations are disputed. An invalid link, partial access or retraction can remove a verdict entirely.</li>
+<li><b>Review a finding.</b> An explicit discovery scan can save a candidate from consistent results. A brief can include up to five active discoveries within its budget. Withdrawn findings leave the brief. A changed evidence set hides an outdated automatic candidate. Historical records remain available for inspection.</li>
+</ol>
+<p>For example, three earlier cache predictions yielded two successes and one failure. The next open prediction carried these fields in the local test.</p>
+<pre>{
+  "prediction_state": "open",
+  "prior_outcomes": {
+    "held": 2, "failed": 1,
+    "recent_observation_ids": [2, 4, 6]
+  }
+}</pre>
+<p>Correcting observation 6 removed the tally because only two usable scores remained. This is a count of recorded outcomes. It does not establish causation or estimate a calibrated probability.</p>
+<details open><summary>Reproduce the workflow in an isolated store</summary>
+<p>From this checkout, with the pinned embedding model already available locally, run <code>uv run python scripts/check_connected_memory.py</code>. The script creates a temporary home and starts three fresh MCP processes. It records three outcomes, leaves one prediction open, checks the tally from the compact profile, then verifies withdrawal and historical access from the standard profile.</p>
+<p>The local Windows run passed using the unpacked development wheel with the production embedding model. This checks the packaged code against existing dependencies. The wheel retains the source version and must stay separate from the published 1.14.1 package.</p></details>
+</section>
+<section id="measure">
+<h2>Where a separate read-only plan helps</h2>
+<p>Both profiles returned exactly the same complete drawer, including metadata. On a warm connection the multi-step request used 78% fewer characters. Looking up a known ID directly was slightly cheaper on the standard server.</p>
+<figure>
+<table><caption>Compact MCP request and response characters</caption><thead><tr><th scope="col">Workload</th><th scope="col">Standard</th><th scope="col">Code Mode</th></tr></thead>
+<tbody>
+<tr><td>Advertised definitions</td><td>27,292</td><td>1,691</td></tr>
+<tr><td>Filter and fetch · cold</td><td>38,593</td><td>6,344</td></tr>
+<tr><td>Filter and fetch · warm</td><td>11,268</td><td>2,469</td></tr>
+<tr><td>Known ID · cold</td><td>29,642</td><td>4,746</td></tr>
+<tr><td>Known ID · warm</td><td>2,317</td><td>2,333</td></tr>
+</tbody></table>
+<figcaption>Five synthetic drawers of 500 characters each. One essential match. Hash embeddings. Cold runs include the tool list and any schema search. Warm runs assume the host knows the schemas. The cold plan takes two calls including search. Warm execution takes one. <a href="code-mode-measurement.json">Inspect the raw measurements</a>.</figcaption>
+</figure>
+<p>Reproduce with <code>uv run python scripts/measure_code_mode.py</code>. This compares serialized MCP messages through in-process handlers. It excludes startup, prompts, JSON-RPC framing, billing and the cost of copying a database for the CLI. A host that already defers schemas may see a smaller saving. Large-store latency still needs measurement.</p>
+</section>
+<section id="research">
+<h2>What the research supports</h2>
+<p>The <a href="https://www.youtube.com/watch?v=aEw4FgP8XZU">Short</a> describes two decisions that can be evaluated separately. Discovery controls how much the model sees up front. Local execution controls how much it sees between calls.</p>
+<ul>
+<li><a href="https://blog.cloudflare.com/code-mode-mcp/">Cloudflare</a> puts over 2,500 API endpoints behind search and execution in isolated V8 workers. That is the size of Cloudflare’s API. Cairntir has 22 operations and no comparable execution sandbox.</li>
+<li><a href="https://www.anthropic.com/research/advanced-tool-use">Anthropic</a> reports a 37% average token reduction on complex research tasks. Its <a href="https://www.anthropic.com/research/code-execution-with-mcp">MCP design</a> keeps intermediate results out of model context. Neither result predicts a percentage for Cairntir.</li>
+<li><a href="https://goose-docs.ai/docs/guides/managing-tools/code-mode/">Goose</a> separates listing functions from inspecting them and executing JavaScript. <a href="https://developers.openai.com/api/docs/guides/tools-tool-search">Host-side tool search</a> can already defer schemas. In those hosts the case for Code Mode depends more on the work done between calls.</li>
+<li>The <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">MCP tools specification</a> favors predictable listings. <a href="https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling">OpenAI’s guidance</a> favors direct calls for approvals and one-off work. A separate read profile keeps existing policies, write confirmations and provenance intact.</li>
+</ul>
+<p>In the existing code, <code>cairntir_hotfix</code> alone accounts for 9,681 serialized characters. <code>cairntir_remember</code> accounts for 3,685. Hiding either in the default server would change an established contract. The opt-in profile leaves both in place for existing clients.</p>
+</section>
+<section id="setup">
+<h2>Run a local review</h2>
+<p>Use a build from this branch with an existing store and local embeddings. For a read-only review session, start the stdio server with <code>cairntir-mcp --code-mode</code>. Keep the standard server for normal capture, corrections and checkpoints. Running both in one host adds both catalogs.</p>
+<p>Call <code>cairntir_search</code> with <code>{"query":"recall get"}</code> for the allowed schemas. If you already know the steps, go straight to <code>cairntir_execute</code>.</p>
+<pre>{
+  "wing": "demo",
+  "steps": [
+    {
+      "tool": "cairntir_recall",
+      "args": {"query": "database decision", "limit": 5},
+      "emit": false
+    },
+    {
+      "tool": "cairntir_get",
+      "from_step": 0,
+      "where": {"layer": "essential"},
+      "take": 1
+    }
+  ],
+  "budget_chars": 12000
+}</pre>
+<p>The first step ranks up to five matches. The second fetches the first essential match in that set. A match outside the five stays outside the result. A filter here saves model context, and does not extend the search. The original text, metadata, provenance, and currentness of each selected drawer travel together.</p>
+<p>To select evidence about failed predictions, use <code>{"prediction_state":"failed"}</code> as the filter. A missing verdict never matches. Step numbers start at zero. <code>if_empty</code> runs a fallback only when the referenced recall completed with zero matches. Inspect <code>omitted</code>, <code>incomplete_recalls</code>, and <code>skipped</code> before drawing conclusions.</p>
+<details><summary>What a plan can do</summary>
+<p>Search offers schemas for recall, get, file-based recall, handoff, timeline, discoveries, learning log, calibration, audit and Crucible. Each execution uses one wing and accepts up to eight steps, 16 calls and 32,768 input characters. The result budget defaults to 12,000 characters and permits 1,024 through 262,144. Whole results can be omitted to fit.</p>
+<p>The CLI reads a fresh SQLite snapshot per plan. The plan format does not accept scripts, writes, arbitrary network calls or transcript recovery. Access grants and evidence boundaries still apply. Read-only access does not make confidential data safe to share.</p></details>
+</section>
+<section id="release">
+<h2>Release review</h2>
+<p>Running every feature on every message would force reads to write to the store and could turn a provisional pattern into instructions. This preview automates read-time evidence and settlement feedback. Saving findings, approving them, publishing or contacting people remain separate decisions.</p>
+<details open><summary>Findings addressed in this branch</summary>
+<ul>
+<li>Calibration missed a contradiction between the first and 2,501st rows. It now uses the complete wing scan for both outcomes and contradictions. Audit states when it returns only the newest 100 essential drawers.</li>
+<li>Ordinary scored MCP predictions did not feed the discovery scan. They now form a separate evidence group from Reason episodes. Matching preserves operators, wing and room boundaries.</li>
+<li>Withdrawals could leave an earlier approval in a brief. Automatic context checks the current ledger, complete visibility and eligible evidence. Malformed records produce a withholding notice. A withheld prediction cannot be copied into a normal settlement.</li>
+<li>The Windows snapshot helper inherited the MCP input pipe. It now runs with isolated input and a safe Python import path. A real stdio test reads successive snapshots in one session.</li>
+</ul></details>
+<details open><summary>Seven open commitments</summary>
+<p><b>R13 and R14.</b> Demonstrate NotebookLM delivery and updates, code-specific quizzes, audio and cross-project learning.</p>
+<p><b>I02, I03 and I05.</b> Demonstrate that one saved audience steers topic angles, channel adaptation and the outline-to-action workflow.</p>
+<p><b>C50.</b> Independently reproduce LongMemEval and calibration results. A retrieval subset alone cannot settle the claim.</p>
+<p><b>R16.</b> Obtain structured feedback from ten actual pilot users. Synthetic checks and agents are excluded from that count.</p>
+</details>
+<details open><summary>Evidence still required for 2.0</summary>
+<p>The repository’s <a href="https://github.com/pnmcguire480/cairntir/blob/85868b338c6b22d33b9a4556cd4120259a24e565/ALPHA.md">alpha record</a> and <a href="https://github.com/pnmcguire480/cairntir/blob/85868b338c6b22d33b9a4556cd4120259a24e565/docs/release/v2-finish-line.md">release criteria</a> require integrated evidence. Preserve earlier failures. Verify the built package, fresh install, upgrade, restore and rollback. Complete the independent protected evaluation and combined coverage gate of at least 90%. The 87.87% result belongs to the 1.14.1 release.</p>
+<p>Before automatic routing, the Code Mode module reached 99.63% branch-inclusive coverage in 32 checks on Windows. Archived Q05 inputs failed six digest checks. New pinned inputs passed preparation and the offline Q07 bootstrap suite passed all nine tests.</p>
+<p>The first core run passed 2,034 tests with four failures, three skips and nine deselections. A network restriction blocked the package registry check and Windows blocked three child-process interruption checks. The blocked cases passed on retry in 14 release-tag and 23 recovery tests. The separate session-start timeout also passed on retry. Those reruns preserve the original result.</p></details>
+</section>
+<section id="pilot">
+<h2>Try to break the preview</h2>
+<p><a href="https://github.com/pnmcguire480/cairntir/issues/198">Join the ten-person pilot on GitHub</a>. In a fresh copy of the linked source, run <code>uv run --locked --no-dev python scripts/try_memory.py</code>. Save an invented prediction, close the terminal, then run the same command from the same folder to report the result. The first visit can download dependencies and the embedding model. The pilot keeps a separate local store in <code>.cairntir-pilot</code> and leaves the normal store and host configuration alone.</p>
+<p><a href="pilot.html">Open the offline pilot form</a> to record a reproducible finding. Review the saved file before sharing it. No submissions are sent from the form.</p>
+<p>Use a fresh disposable store with invented claims. Record the commit, operating system, host, steps, expected result, actual result and redacted evidence. Keep personal drawers, tokens and grant files out of reports.</p>
+<ol>
+<li>Record a decision, reverse it and reopen the project in a different host. Check the original text and the replacement independently.</li>
+<li>Score three predictions, then add a counterexample and retract an observation. A fresh brief must stop presenting the old tally.</li>
+<li>Withdraw a candidate while a second reader can see only the earlier version. The reader must not be told the candidate is current.</li>
+<li>Run the same plan under a small budget and then with a revoked grant. Look for a partial-result receipt in the first case and a refusal in the second.</li>
+</ol>
+<p>Stop the pilot on data loss, disclosure outside a grant, a write from a read-only plan or a contradicted outcome presented as settled. Reproduce against a clean store before collecting more feedback.</p>
+</section>
+<footer>Cairntir · Local engineering review · 15 December 2026</footer>
+</main>
+</html>

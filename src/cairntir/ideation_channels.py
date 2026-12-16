@@ -241,6 +241,7 @@ def _selection(value: Any) -> dict[str, Any]:
     attribution = {
         "historical_provisional": "historical_record_unverified",
         "manual_provisional": "caller_supplied",
+        "ranked_provisional": "caller_supplied",
     }
     if (
         not isinstance(row["kind"], str)
@@ -397,14 +398,14 @@ def _identity(value: Any, *, builtin: bool | None = None) -> dict[str, Any]:
     if (
         row["prompt_version"] != "i03.v1"
         or not isinstance(row["kind"], str)
-        or row["kind"] not in {"fixture", "ollama"}
+        or row["kind"] not in {"fixture", "ollama", "host_response"}
     ):
         _fail("INVALID_INPUT", "unsupported adapter identity")
-    if builtin is not None and row["kind"] != ("ollama" if builtin else "fixture"):
+    if builtin is not None and (row["kind"] == "ollama") != builtin:
         _fail("INVALID_INPUT", "injected adapters cannot attest builtin transport")
-    if row["kind"] == "fixture":
+    if row["kind"] != "ollama":
         if row["endpoint"] is not None or row["timeout_seconds"] is not None:
-            _fail("INVALID_INPUT", "fixture identity must not claim local transport")
+            _fail("INVALID_INPUT", "supplied response must not claim local transport")
     else:
         _, _, endpoint = _origin(row["endpoint"])
         timeout = row["timeout_seconds"]
@@ -685,6 +686,17 @@ def _envelope(raw: bytes, inp: dict[str, Any]) -> tuple[dict[str, Any], dict[str
     if len(raw) > 131072:
         _fail("CONSTRAINT_VIOLATION", "provider response exceeds its byte limit")
     envelope = _json(raw)
+    if inp["adapter"]["kind"] == "host_response":
+        supplied = _exact(envelope, {"idea_id", "angle", "response"}, "INVALID_RESPONSE")
+        selection = inp["selection"]
+        if supplied["idea_id"] != selection["idea_id"] or supplied["angle"] != selection["title"]:
+            _fail("INVALID_RESPONSE", "channel draft belongs to a different idea")
+        return _output(supplied["response"], inp), {
+            "kind": "host_response_unverified",
+            "declared_model": inp["adapter"]["model_id"],
+            "request_sha256": _sha(_request(_canonical(inp), _schema(inp))),
+            "response_sha256": _sha(raw),
+        }
     if (
         not isinstance(envelope, dict)
         or not {"model", "done", "response", "done_reason"} <= envelope.keys()
@@ -1317,16 +1329,15 @@ def _previous_current(store: Store, wing: str, before: bytes | None) -> bytes | 
 def _write(path: Path, content: bytes, before: bytes | None) -> None:
     if before == content:
         return
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".channels-", delete=False) as handle:
-        temporary = Path(handle.name)
-        try:
+    temporary: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=".channels-", delete=False
+        ) as handle:
+            temporary = Path(handle.name)
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
-        except BaseException:
-            temporary.unlink(missing_ok=True)
-            raise
-    try:
         if _file(path) != before:
             _fail("CONFLICT", "projection target changed during preparation")
         if before is None:
@@ -1337,7 +1348,8 @@ def _write(path: Path, content: bytes, before: bytes | None) -> None:
         else:
             _replace_current(path, content, before)
     finally:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _replace_current(path: Path, content: bytes, before: bytes) -> None:

@@ -1,0 +1,90 @@
+{
+  "direct": {
+    "tools": 22,
+    "definition_chars": 27292,
+    "list": {
+      "request": 23,
+      "response": 27302
+    },
+    "filter_and_fetch": {
+      "search": null,
+      "execution": {
+        "recall": {
+          "request": 182,
+          "response": 8769
+        },
+        "get": {
+          "request": 84,
+          "response": 2233
+        }
+      },
+      "warm_chars": 11268,
+      "cold_chars": 38593,
+      "warm_tool_calls": 2,
+      "cold_tool_calls": 2
+    },
+    "known_id": {
+      "search": null,
+      "execution": {
+        "get": {
+          "request": 84,
+          "response": 2233
+        }
+      },
+      "warm_chars": 2317,
+      "cold_chars": 29642,
+      "warm_tool_calls": 1,
+      "cold_tool_calls": 1
+    }
+  },
+  "compact": {
+    "tools": 2,
+    "definition_chars": 1691,
+    "list": {
+      "request": 23,
+      "response": 1701
+    },
+    "filter_and_fetch": {
+      "search": {
+        "request": 94,
+        "response": 2057
+      },
+      "execution": {
+        "execute": {
+          "request": 281,
+          "response": 2188
+        }
+      },
+      "warm_chars": 2469,
+      "cold_chars": 6344,
+      "warm_tool_calls": 1,
+      "cold_tool_calls": 2
+    },
+    "known_id": {
+      "search": {
+        "request": 87,
+        "response": 602
+      },
+      "execution": {
+        "execute": {
+          "request": 145,
+          "response": 2188
+        }
+      },
+      "warm_chars": 2333,
+      "cold_chars": 4746,
+      "warm_tool_calls": 1,
+      "cold_tool_calls": 2
+    }
+  },
+  "automatic": {
+    "control": {
+      "request": 194,
+      "response": 8769
+    },
+    "routed": {
+      "request": 194,
+      "response": 2111
+    }
+  }
+}

@@ -221,6 +221,7 @@ class Handoff:
     """
 
     review_receipts: list[dict[str, Any]] = field(default_factory=list)
+    discovery_notice: str | None = None
 
     @property
     def used_chars(self) -> int:
@@ -340,6 +341,12 @@ _SECTION_SPECS: tuple[tuple[str, str, str, float], ...] = (
         0.10,
     ),
     (
+        "discoveries",
+        "Active discoveries",
+        "Current learning records for review. Candidates still need independent evidence.",
+        0.00,
+    ),
+    (
         RECENT_ACTIVITY,
         "Recent activity",
         "Default-layer drawers written here lately. Shown because budget was left over.",
@@ -375,7 +382,10 @@ def compose(
     if budget_chars <= 0:
         raise ValueError(f"budget_chars must be positive, got {budget_chars}")
 
+    from cairntir.learning import brief_discoveries
+
     candidates = _gather(store, wing=wing, files=files, max_deltas=max_deltas)
+    candidates["discoveries"], notice = brief_discoveries(store, wing)
     review = []
     for key, drawers in candidates.items():
         eligible = []
@@ -396,7 +406,7 @@ def compose(
         wing_total=len(wing_drawers),
         deep_total=sum(1 for d in wing_drawers if d.layer is Layer.DEEP),
     )
-    return replace(brief, review_receipts=review)
+    return replace(brief, review_receipts=review, discovery_notice=notice)
 
 
 def _gather(
@@ -416,12 +426,18 @@ def _gather(
     needs it, so two sections can never disagree about what the store
     holds or about what order it is in.
     """
+    from cairntir.learning import is_discovery
+
     seen: set[int] = set()
 
     def _fresh(drawers: list[Drawer]) -> list[Drawer]:
         out: list[Drawer] = []
         for d in drawers:
             if d.id is None or d.id in seen:
+                continue
+            # An earlier promotion remains verbatim even after it is withdrawn.
+            # Only the ledger can decide which revisions still belong in a brief.
+            if is_discovery(d):
                 continue
             seen.add(d.id)
             out.append(d)

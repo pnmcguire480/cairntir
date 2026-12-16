@@ -745,6 +745,7 @@ def _open_readonly_snapshot(
         subprocess.run(  # noqa: S603 - fixed interpreter and code; paths are arguments
             [
                 sys.executable,
+                "-P",
                 "-c",
                 "from pathlib import Path; import sys; "
                 "from cairntir.memory.store import _copy_locked_database; "
@@ -752,6 +753,8 @@ def _open_readonly_snapshot(
                 str(path.resolve()),
                 str(copied),
             ],
+            # The MCP reader already owns stdin. Its pipe must not reach the snapshot helper.
+            stdin=subprocess.DEVNULL,
             check=True,
             capture_output=True,
             text=True,
@@ -843,6 +846,7 @@ class DrawerStore:
         self._savepoint_counter = 0
         self._bulk_embedding: tuple[tuple[int, int, int, str], EmbeddingSpaceStatus] | None = None
         self._read_snapshot: TemporaryDirectory[str] | None = None
+        self._track_access = not read_only
         self._automatic_backups = automatic_backups and not read_only
         self._conn = self._connect_readonly(db_path) if read_only else self._connect(db_path)
         try:
@@ -2311,6 +2315,16 @@ class DrawerStore:
             raise MemoryStoreError(f"failed to add drawer: {exc}") from exc
         return drawer.model_copy(update={"id": drawer_id})
 
+    @contextmanager
+    def untracked_reads(self) -> Iterator[None]:
+        """Keep a synchronous batch of lookups out of the forgetting curve."""
+        previous = self._track_access
+        self._track_access = False
+        try:
+            yield
+        finally:
+            self._track_access = previous
+
     def get(self, drawer_id: int) -> Drawer | None:
         """Return a drawer by id, or ``None`` if missing.
 
@@ -2320,7 +2334,7 @@ class DrawerStore:
         drift to a cold layer.
         """
         drawer = self._read_drawer(drawer_id)
-        if drawer is not None:
+        if drawer is not None and self._track_access:
             self._touch(drawer_id)
         return drawer
 
@@ -2909,7 +2923,12 @@ class DrawerStore:
             return []
         if len(query) > _chunk_window(self._embedder):
             raise EmbeddingSpaceError("query exceeds the bounded embedding window")
-        vector = _embed_one(self._embedder, query)
+        if self._track_access:
+            vector = _embed_one(self._embedder, query)
+        else:
+            from cairntir.memory.embeddings import embed_query_readonly
+
+            vector = embed_query_readonly(self._embedder, query)
         if len(vector) != status.stored_dimension:
             raise EmbeddingSpaceError(
                 f"embedding dimension mismatch: expected {status.stored_dimension}, "
@@ -2966,9 +2985,10 @@ class DrawerStore:
 
         # Touch hits so the forgetting curve treats them as fresh. Done
         # after scoring so the update doesn't perturb the ranking read.
-        for drawer, _ in results:
-            if drawer.id is not None:
-                self._touch(drawer.id)
+        if self._track_access:
+            for drawer, _ in results:
+                if drawer.id is not None:
+                    self._touch(drawer.id)
         if rerank_by_belief:
             results = rerank_results(results)
         return results

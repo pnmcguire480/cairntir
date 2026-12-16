@@ -685,16 +685,15 @@ def _materialize(path: Path, content: bytes) -> None:
         raise ProjectionError("immutable angle snapshot conflicts; original bytes preserved")
     if state == "ready":
         return
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".angles-", delete=False) as handle:
-        temporary = Path(handle.name)
-        try:
+    temporary: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=".angles-", delete=False
+        ) as handle:
+            temporary = Path(handle.name)
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
-        except BaseException:
-            temporary.unlink(missing_ok=True)
-            raise
-    try:
         try:
             os.link(temporary, path)
         except FileExistsError:
@@ -703,7 +702,8 @@ def _materialize(path: Path, content: bytes) -> None:
                     "immutable angle target appeared with conflicting bytes"
                 ) from None
     finally:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _write_current(path: Path, generated: bytes) -> None:
@@ -727,12 +727,15 @@ def _write_current(path: Path, generated: bytes) -> None:
         content = before[:start] + block + before[end:]
     if content == before:
         return
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".ideation-", delete=False) as handle:
-        temporary = Path(handle.name)
-        handle.write(content)
-        handle.flush()
-        os.fsync(handle.fileno())
+    temporary: Path | None = None
     try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=".ideation-", delete=False
+        ) as handle:
+            temporary = Path(handle.name)
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
         if path.is_symlink():
             raise ProjectionError("current ideation note became a symlink")
         if before is None:
@@ -745,7 +748,8 @@ def _write_current(path: Path, generated: bytes) -> None:
                 raise ProjectionError("current ideation note changed during projection")
             os.replace(temporary, path)
     finally:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _project(store: Path, vault: Path, wing: str) -> dict[str, Any]:
@@ -787,7 +791,7 @@ def generate_angle_set(
         for field in identity.values():
             _text(field, 128)
         builtin = type(adapter) is OllamaAnglesAdapter
-        if identity["kind"] != ("ollama" if builtin else "fixture"):
+        if identity["kind"] not in ({"ollama"} if builtin else {"fixture", "host_response"}):
             raise ProjectionError("injected adapters cannot claim local transport provenance")
         with closing(_connection(store)) as conn:
             source = _ready_audience(conn, vault, wing)
@@ -844,7 +848,7 @@ def generate_angle_set(
         elif result["raw_request_sha256"] != _sha(bundle_bytes) or result[
             "raw_response_sha256"
         ] != _sha(_canonical({k: result[k] for k in ("actual_model", "done", "candidates")})):
-            raise ProjectionError("fixture exchange digest mismatch")
+            raise ProjectionError("supplied response digest mismatch")
         ranked = _rank(result["candidates"], checked_objectives, source["evidence"])
         with closing(_connection(store, write=True)) as conn:
             if _ready_audience(conn, vault, wing) != source:
@@ -875,9 +879,11 @@ def generate_angle_set(
                 "candidates": ranked,
                 "automatic_choice": ranked[0]["id"],
                 "adapter": identity,
-                "generation_provenance": "verified_local_adapter"
-                if builtin
-                else "fixture_unverified",
+                "generation_provenance": {
+                    "ollama": "verified_local_adapter",
+                    "host_response": "host_response_unverified",
+                    "fixture": "fixture_unverified",
+                }[identity["kind"]],
                 "model_exchange": {
                     k: result[k]
                     for k in ("actual_model", "raw_request_sha256", "raw_response_sha256")

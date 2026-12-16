@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Follow $symbol · Cairntir</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ed;color:#102f31;font:17px/1.55 system-ui,sans-serif}
+main{width:min(46rem,92%);margin:2rem auto 5rem}header{padding:1.4rem 0;border-block:1px solid #93a39b}
+p{margin:.5rem 0 1rem}small,b{font:700 .76rem/1.5 system-ui;letter-spacing:.09em;text-transform:uppercase;color:#206054}
+h1{font:normal clamp(2.4rem,7vw,4rem)/1.06 Georgia,serif;letter-spacing:-.03em;margin:.9rem 0}
+h2{margin:.35rem 0;font-size:1.2rem}section{background:white;border-radius:.55rem;margin:1rem 0;padding:clamp(1rem,4vw,2rem);border:1px solid #c8d1cd}
+main,code{overflow-wrap:anywhere}label{display:block;margin:.75rem 0}textarea,input,button{font:inherit;padding:.7rem .85rem;border:1px solid #657c78;border-radius:.3rem}
+input,textarea,audio{margin-top:.35rem;width:100%}textarea{resize:vertical;display:block;min-height:7rem}
+button{background:#14524a;color:#fff;cursor:pointer;font-weight:650}button:hover{background:#102f31}
+:focus-visible{outline:3px solid #cc701b;outline-offset:3px}a,summary{color:#14524a;font-weight:650}summary{cursor:pointer}
+details p,code{font: .94rem/1.6 ui-monospace,monospace}details{margin-top:1rem}output{display:block;margin-top:.8rem;color:#13534c}
+</style>
+<main>
+<header><small>Cairntir &nbsp; / &nbsp; Code study</small><h1>Follow $symbol</h1>
+<p>Make a prediction, listen to the walkthrough, then explain the handoff in your own words.</p></header>
+<form autocomplete="off">
+<section><b>01 &nbsp; Predict</b>
+<label>$prediction<textarea name="prediction" required maxlength="2048"></textarea></label>
+</section>
+<section><b>02 &nbsp; Listen</b><h2>Trace one path through the code</h2>
+<audio controls preload="metadata" src="overview.wav">Audio unavailable.</audio>
+<details><summary>Read the code walkthrough</summary><p>$trace</p>
+This is a static reading of the selected files. Runtime values, branches and decorators may affect the result.</details>
+</section>
+<section><b>03 &nbsp; Explain</b>
+<label>$teach_back<textarea name="teach_back" required maxlength="2048"></textarea></label>
+<label>Which mistake should you watch for next time? (Optional)
+<input name="error" maxlength="1024" placeholder="Use the same wording to track a recurring error"></label>
+<label>Learner alias<input name="learner" required maxlength="64" placeholder="Use the same alias for later attempts"></label>
+<p>Keep this file private. Your answers stay in this browser until you save the JSON. Cairntir records them when you run <code>study-answer</code>.</p>
+<button type="submit">Save my answers</button>
+<output aria-live="polite"></output></section></form>
+<details><summary>Source and lesson identities</summary>
+<p>Study export<br>$generation</p><p>Lesson<br>$version</p>
+<a href="quiz.json">Quiz and source references</a> · <a href="overview.txt">Audio transcript</a>
+</details>
+</main>
+<script>
+const form=document.querySelector("form"), statusLine=document.querySelector("output");
+form.addEventListener("submit",event=>{
+  event.preventDefault();
+  const answer=Object.fromEntries(new FormData(form));
+  for(const key of ["prediction","teach_back","learner"]){
+    if(!answer[key].trim()){
+      statusLine.textContent="Complete the highlighted field.";
+      form.elements.namedItem(key).focus();
+      return;
+    }
+  }
+  answer.lesson_sha256="$version";
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(answer,null,2)],{type:"application/json"}));
+  link.download="cairntir-answer.json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+  statusLine.textContent="To return this answer, run cairntir study-answer cairntir-answer.json --output LESSON_FOLDER with the original store active.";
+});
+</script>
+</html>

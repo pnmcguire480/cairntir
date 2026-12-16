@@ -95,18 +95,20 @@ def case(tmp_path, monkeypatch):
         )
         expected = {
             "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            "stdin": subprocess.DEVNULL,
             "stdout": subprocess.PIPE,
             "stderr": subprocess.PIPE,
+            "text": True,
         }
-        if len(command) == 5 and all(isinstance(v, str) for v in command):
-            target = Path(command[4]).resolve()
+        if len(command) == 6 and all(isinstance(v, str) for v in command):
+            target = Path(command[5]).resolve()
             if (
-                command[:4] == [sys.executable, "-c", helper, str(db.resolve())]
+                command[:5] == [sys.executable, "-P", "-c", helper, str(db.resolve())]
                 and target.parent.parent == Path(tempfile.gettempdir()).resolve()
-                and target.parent.name.startswith(("cairntir-context-", "cairntir-grant-"))
-                and target.name in {db.name, "grant.db"}
+                and target.parent.name.startswith("cairntir-context-")
+                and target.name == db.name
                 and not target.exists()
-                and kwargs in (expected, dict(expected, text=True))
+                and kwargs == expected
             ):
                 c.snapshot_helpers.append(command)
                 return popen(*args, **kwargs)

@@ -1034,16 +1034,28 @@ def generate_outline_set(
         "prompt_prefix": _PREFIX,
     }
     failed = _receipt(store, base, "failure", binding)
+    master_receipt = _receipt(store, base, "master", binding)
+    saved_ref = master_receipt.get("ref") if master_receipt else None
     if failed is not None:
         commit_state = store.workflow_receipt(base + ":commit")
         if commit_state is not None and commit_state.state is WorkflowState.COMMITTED:
             _fail("CORRUPT_ARTIFACT", "staged attempt has contradictory terminal outcomes")
         reader = v1._Reader(store, wing)
         core = _failed_attempt(reader, failed["ref"], source_root)
+        if core["master_ref"] != saved_ref:
+            _fail("CORRUPT_ARTIFACT", "staged failure belongs to another preparation")
         raise OutlineError(core["code"], core["message"], attempt_ref=failed["ref"])
     committed = _receipt(store, base, "commit", binding)
     if committed is not None:
-        result = get_outline_set(store, committed["ref"], source_root=source_root)
+        result = get_outline_set(store, committed.get("ref"), source_root=source_root)
+        if (
+            result["master_ref"] != saved_ref
+            or result["ref"]["wing"] != wing
+            or result["requests"] != requests
+            or result["context"] != context
+            or result["assembly_plan"] != plan
+        ):
+            _fail("CORRUPT_ARTIFACT", "staged outline belongs to another preparation")
         result["replayed"] = True
         return result
 

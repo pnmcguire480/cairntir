@@ -5,8 +5,8 @@ Patrick McGuire (@pnmcguire480). License: MIT. Python 3.11–3.13.
 
 ## Current state
 
-Source version: **1.14.1**, published on 2026-11-14 from tag `v1.14.1` at
-`f93ff728`; see the [release record](docs/release/v1.14.1.md). It carries the work toward 2.0 under a 1.x number. Read [ALPHA.md](ALPHA.md) before installing or claiming feature
+Source version: **2.0.0a5** for GitHub prerelease `alpha-2.0.0a5`.
+The stable line remains on PyPI. Read [ALPHA.md](ALPHA.md) before installing or claiming feature
 readiness; it defines the supported preview and every remaining release gate.
 Use a separate virtual environment, disposable store and pilot vault.
 
@@ -88,7 +88,86 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-11-18 (Obsidian test results link)
+## Last Session - 2026-12-16 (Alpha 5)
+
+The source, wheel, MCP server and Claude plugin now identify as 2.0.0a5.
+Workspace includes the optional Flyposter connector. Each project starts
+disconnected. Flyposter and the separate Djinn application are external.
+Use the GitHub-only alpha tag to keep the stable publication separate.
+See [setup and limits](ALPHA.md).
+
+## Previous Session - 2026-12-15 (connected preview)
+
+The study workflow now supports guarded drawer-ID edits with `study-curate`
+and personal inventory plans or explicitly enabled Enterprise requests with
+`study-sync`. See the [workflow guide](docs/research/v2-workflows.html#study).
+The local Flyposter + Agents adapter used `sync_personal` with an owner-only
+Google notebook and synthetic data. Four source files arrived. A second run
+added none. The Workspace command replaced Projects alone, and a fresh query
+returned the revised label, color and check count. The Obsidian host was
+simulated. The browser and Google notebook were live.
+The separate Djinn and Coding Brain pilot proved a failed repair, verified
+replacement, local candidate replay with fresh checks, and revocation by
+correction. The pilot uses the same Alpha 5 store. Only scoped verdicts
+reach the worker's review. No live Enterprise run or public release was made.
+
+Standard MCP recall can now apply Code Mode selection inside one wing before
+spending the response budget. See the [examples and limits](docs/research/code-mode.html#automatic).
+The independent routing suite failed three cases against d47a99fe and passed
+all four with routing. The wider Windows check passed 315 tests and 60 subtests
+with one slow case deselected. The five-drawer control retained identical
+essential evidence while reducing the response from 8,769 to 2,111 characters.
+The separate read-only profile and the standard 22-tool catalog remain available.
+At 055851677d, CI reconciled 3,599 selected tests and measured 91.76% combined
+coverage. A separate code scan still flagged release tests and import cycles.
+The follow-up moves diagnostic logging out of the server so embedding alone no
+longer loads the transport. Cancellation and closure now run outside assertions.
+
+The preview again enforces the 90% combined floor. The earlier 94a10399
+measurement was 88.08%. New regression tests cover correction scope, recovery,
+worker cancellation, outline replay and interrupted exports. Recheck the
+current [preview pull request](https://github.com/pnmcguire480/cairntir/pull/199)
+for the latest matrix and combined result. Use the isolated source preview
+until independent evaluation and real pilot outcomes are in.
+
+See the [preview workflow guide](docs/research/v2-workflows.html) and
+[example brief](examples/ideation/index.html). A production embedding run reopened
+the same 21 ranked angles, three channel drafts, outline and actions across 27
+vault files. Long spans now run in smaller batches without changing the index.
+The live synthetic notebook refresh retained four current sources after two
+replacements. A local spoken lesson followed Cairntir into the MCP Python SDK.
+The answer path passed replay and cross-learner isolation checks with synthetic
+responses. Authenticated learner results and ten field outcomes remain open.
+The archived S retrieval receipt was rechecked. Full calibrated S and M,
+judged QA, independent reproduction and repository-wide qualification remain open.
+No stable release or schema change.
+
+The first preview CI run found a missing authorized discovery and an outdated
+status snapshot fixture. Startup, handoff and task briefs now verify each
+lesson and its evidence against complete successor histories. The original
+status packet remains pinned. Its transport checks now exercise safe-path mode,
+isolated input and a real snapshot alongside the failure controls.
+When a lesson compares immediate and delayed scores, both cited stages remain
+eligible together. An uncited follow-up withholds that comparison from the
+automatic brief until it is reviewed.
+
+## 2026-12-15 (memory pilot)
+
+This branch is a pilot based on 85868b33. The source version stays at 1.14.1.
+The standard 22-tool server now surfaces prediction evidence and current
+discoveries. The optional read-only profile offers two tools. See the
+[research and test guide](docs/research/code-mode.html) and
+[pilot signup](https://github.com/pnmcguire480/cairntir/issues/198).
+Use a separate checkout and run `uv run --locked --no-dev python scripts/try_memory.py`
+twice for a disposable trial. Never point the pilot at a real store.
+
+Eight frozen cases passed and six deliberate regressions were detected.
+The production-model smoke from the unpacked local wheel passed across
+three MCP processes. The two retrieval subset cases passed. Qualification
+of stable 2.0 remains open, including the 90% combined gate, independent
+reproduction and real-user pilot. No package or stable tag was released.
+
+## 2026-11-18 (Obsidian test results link)
 
 Linked the public [Obsidian plugin test report](https://github.com/pnmcguire480/cairntir/discussions/182#discussioncomment-19711541)
 from the README beside the showcase and setup guide. The report includes tested

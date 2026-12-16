@@ -297,6 +297,75 @@ def _render(
     return "".join(parts).encode("utf-8")
 
 
+def curate_study_source(
+    store: DrawerStore | ScopedStore,
+    *,
+    action: str,
+    drawer_id: int,
+    category: str,
+    wing: str,
+    notebook_key: str,
+    output: Path,
+    expected_generation: str | None = None,
+    source_identity: str | None = None,
+    source_sha256: str | None = None,
+    also_remove: list[str] | None = None,
+) -> dict[str, Any]:
+    """Edit one selection, optionally retiring superseded peers in the same publication."""
+    if action not in {"add", "remove"} or category not in _CATEGORIES:
+        _refuse("choose add or remove and one of patterns, rules, walkthroughs, projects")
+    if type(drawer_id) is not int or not 0 < drawer_id < 2**63:
+        _refuse("study curation requires a positive drawer ID")
+    if also_remove and action != "remove":
+        _refuse("--also-remove is only valid with remove")
+    selected: dict[str, list[str]] = {name: [] for name in _CATEGORIES}
+    if (output / "CURRENT.json").exists():
+        prior = read_study_sources(output)["manifest"]
+        if prior["wing"] != wing or prior["notebook_key"] != notebook_key:
+            _refuse("study output belongs to another notebook or wing")
+        if expected_generation != _digest(_canonical(prior)):
+            _refuse("provide the current --expected-generation from CURRENT.json")
+        selected = {row["category"]: row["selected"] for row in prior["sources"]}
+    elif expected_generation is not None:
+        _refuse("expected study generation is missing")
+    members = selected[category]
+    context = store._portable_export() if isinstance(store, ScopedStore) else nullcontext()
+    with context:
+        identity = store.portable_identity(drawer_id)
+        record = store.portable_source(drawer_id)
+        if (
+            record["identity"] != identity
+            or record["drawer"]["wing"] != wing
+            or (source_identity is not None and source_identity != identity)
+            or (
+                source_sha256 is not None
+                and source_sha256 != _digest(record["drawer"]["content"].encode("utf-8"))
+            )
+        ):
+            _refuse("drawer no longer matches the source, refresh the workspace")
+        if action == "remove":
+            if identity not in members:
+                _refuse("drawer is not selected in this category")
+            members.remove(identity)
+            for peer in also_remove or []:
+                if peer not in members:
+                    _refuse("--also-remove requires distinct selected UUIDs in this category")
+                key = store._portable_lookup(peer)
+                if key is None or not store.has_export_successor(key):
+                    _refuse("--also-remove requires a superseded drawer")
+                members.remove(peer)
+        elif identity not in members:
+            members.append(identity)
+    return export_study_sources(
+        store,
+        wing=wing,
+        notebook_key=notebook_key,
+        selection=selected,
+        output=output,
+        expected_generation=expected_generation or "",
+    )
+
+
 def export_study_sources(
     store: DrawerStore | ScopedStore,
     *,
@@ -304,8 +373,9 @@ def export_study_sources(
     notebook_key: str,
     selection: dict[str, list[str]],
     output: Path,
+    expected_generation: str | None = None,
 ) -> dict[str, Any]:
-    """Publish four local, versioned sources under live export authority."""
+    """Publish local sources. An empty expected generation requires a new export."""
     lock: Path | None = None
     temporary: Path | None = None
     descriptor: int | None = None
@@ -314,16 +384,21 @@ def export_study_sources(
         selected = _selection(selection)
         root = Path(output).absolute()
         _safe(root, missing=True)
-        prior = _read(root) if root.exists() and any(root.iterdir()) else None
-        if prior is not None and (
-            prior["manifest"]["wing"] != wing or prior["manifest"]["notebook_key"] != notebook_key
-        ):
-            _refuse("study output belongs to another notebook or wing")
         root.mkdir(parents=True, exist_ok=True)
         _safe(root)
         lock_path = root / ".study.lock"
         descriptor = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         lock = lock_path
+        prior = _read(root) if any(item != lock for item in root.iterdir()) else None
+        if prior is not None and (
+            prior["manifest"]["wing"] != wing or prior["manifest"]["notebook_key"] != notebook_key
+        ):
+            _refuse("study output belongs to another notebook or wing")
+        # A full export or another one-drawer edit could have won the race since selection.
+        if expected_generation is not None:
+            actual = _digest(_canonical(prior["manifest"])) if prior else ""
+            if actual != expected_generation:
+                _refuse("study generation changed before publication, refresh the selection")
         context = store._portable_export() if isinstance(store, ScopedStore) else nullcontext()
         with context:
             records, cited = _collect(store, wing, selected)
@@ -379,7 +454,7 @@ def export_study_sources(
             if _collect(store, wing, selected) != (records, cited):
                 _refuse("study sources changed before publication")
         _safe(root)
-        current = _read(root) if prior is not None else None
+        current = _read(root) if prior is not None or (root / "CURRENT.json").exists() else None
         if current != prior:
             _refuse("study pointer changed during publication")
         unchanged = prior is not None and prior["manifest"] == manifest
@@ -432,6 +507,58 @@ _DELIVERED_SCHEMA = "cairntir.study-delivered.v1"
 
 def _delivery_name(category: str, revision: str) -> str:
     return f"{category}-{revision[:12]}.md"
+
+
+def reconcile_notebook(output: Path, observed: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compare a separately observed inventory to CURRENT, without asserting remote access."""
+    manifest = read_study_sources(output)["manifest"]
+    remaining = {_delivery_name(s["category"], s["revision"]): s for s in manifest["sources"]}
+    if not isinstance(observed, list) or len(observed) != len(remaining):
+        raise StudyExportError("expected exactly four observed notebook sources")
+    for item in observed:
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"name", "source_id", "selected"}
+            or not isinstance(item["name"], str)
+            or not isinstance(item["selected"], list)
+            or not all(isinstance(value, str) for value in item["selected"])
+        ):
+            raise StudyExportError("invalid notebook observation")
+        source = remaining.pop(item["name"], None)
+        if (
+            not source
+            or source["source_id"] != item["source_id"]
+            or source["selected"] != sorted(item["selected"])
+        ):
+            raise StudyExportError("duplicate, stale or mismatched notebook source")
+    return {
+        "status": "matched",
+        "basis": "supplied_inventory",
+        "generation": _digest(_canonical(manifest)),
+        "notebook_key": manifest["notebook_key"],
+    }
+
+
+def check_live_selection(store: DrawerStore, manifest: dict[str, Any]) -> list[int]:
+    """Bind a validated snapshot back to its current exportable evidence."""
+    selection = {s["category"]: s["selected"] for s in manifest["sources"]}
+    wing = manifest["wing"]
+    records, cited = _collect(store, wing, selection)
+    for source in manifest["sources"]:
+        category = source["category"]
+        body = _render(
+            category, source["source_id"], wing, selection[category], cited[category], records
+        )
+        if _digest(body) != source["revision"]:
+            raise StudyExportError("live study evidence has changed")
+    result = []
+    for values in selection.values():
+        for identity in values:
+            key = store._portable_lookup(identity)
+            if key is None:
+                raise StudyExportError("study identity is no longer accessible")
+            result.append(key)
+    return sorted(set(result))
 
 
 def _delivered(root: Path, notebook_key: str, wing: str) -> dict[str, str]:

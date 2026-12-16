@@ -11,6 +11,8 @@ import argparse
 import asyncio
 import os
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager, nullcontext
 from typing import Any, Final, cast
 
 import mcp.types as types
@@ -20,9 +22,11 @@ from pydantic import ValidationError
 
 from cairntir import __version__
 from cairntir.config import db_path
-from cairntir.errors import CairntirError, EmbeddingError
+from cairntir.diagnostics import trace as _trace
+from cairntir.errors import CairntirError, EmbeddingError, MCPError
 from cairntir.handoff import DEFAULT_BUDGET_CHARS
 from cairntir.hosts import MCP_SERVER_INSTRUCTIONS, TRANSCRIPT_HOSTS
+from cairntir.mcp import code_mode as plans
 from cairntir.mcp.backend import CairntirBackend
 from cairntir.memory.embeddings import production_embedding_provider
 from cairntir.memory.store import DrawerStore
@@ -32,27 +36,6 @@ from cairntir.transcript import DEFAULT_RECOVERY_BUDGET_CHARS, RecoveryContext
 from cairntir.update import maybe_check_in_background, pending_update_banner
 
 _SERVER_NAME = "cairntir"
-
-
-def _trace(message: str) -> None:
-    """Append a timestamped diagnostic line to ``cairntir_home() / mcp.log``.
-
-    Stderr is captured by Claude Code and not easily inspectable;
-    a log file in the user's Cairntir home is. Best-effort: an OSError
-    here means the home dir isn't writable, in which case we silently
-    skip — diagnostics should never crash the server.
-    """
-    try:
-        from datetime import UTC, datetime
-
-        from cairntir.config import cairntir_home
-
-        log_path = cairntir_home() / "mcp.log"
-        stamp = datetime.now(UTC).isoformat(timespec="milliseconds")
-        with log_path.open("a", encoding="utf-8") as fh:
-            fh.write(f"{stamp} pid={os.getpid()} {message}\n")
-    except (OSError, ImportError):
-        return
 
 
 _WARMUP_ENABLE_ENV_VAR: Final[str] = "CAIRNTIR_ENABLE_EMBEDDER_WARMUP"
@@ -1175,7 +1158,33 @@ def _dispatch(backend: CairntirBackend, name: str, args: dict[str, Any]) -> str:
             raise CairntirError(f"unknown tool {name!r}")
 
 
-def build_server(backend: CairntirBackend) -> Server[Any, Any]:
+def _code_server(source: plans.BackendSource) -> Server[Any, Any]:
+    server: Server[Any, Any] = Server(
+        _SERVER_NAME, version=__version__, instructions=plans.INSTRUCTIONS
+    )
+    mode = plans.CodeMode(_tool_specs(), _dispatch)
+
+    @server.list_tools()
+    async def _list() -> list[types.Tool]:
+        return plans.tool_specs()
+
+    # Validate both layers together without echoing raw input in SDK errors.
+    @server.call_tool(validate_input=False)
+    async def _call(name: str, arguments: dict[str, Any]) -> types.CallToolResult:
+        try:
+            text = mode.call(name, arguments, source)
+        except (CairntirError, ValueError, RecursionError) as exc:
+            message = str(exc) if isinstance(exc, MCPError) else type(exc).__name__
+            return types.CallToolResult(
+                content=[types.TextContent(type="text", text=f"[cairntir error] {message}")],
+                isError=True,
+            )
+        return types.CallToolResult(content=[types.TextContent(type="text", text=text)])
+
+    return server
+
+
+def build_server(backend: CairntirBackend, *, code_mode: bool = False) -> Server[Any, Any]:
     """Build a :class:`Server` wired to ``backend``.
 
     The first eligible tool call appends a separate update content block if
@@ -1188,10 +1197,13 @@ def build_server(backend: CairntirBackend) -> Server[Any, Any]:
     host that registered the server without installing a policy file is still
     told that nothing is saved unless it calls ``cairntir_remember``.
     """
+    if code_mode:
+        return _code_server(lambda: nullcontext(backend))
     server: Server[Any, Any] = Server(_SERVER_NAME, version=__version__)
     # Set after construction so the constructor call keeps the exact text the
     # report-sdk-version mutation in scripts/verify_mutations.py targets.
     server.instructions = MCP_SERVER_INSTRUCTIONS
+    mode = plans.CodeMode(_tool_specs(), _dispatch)
     update_banner_shown = False
 
     @server.list_tools()
@@ -1233,7 +1245,7 @@ def build_server(backend: CairntirBackend) -> Server[Any, Any]:
         if not task_mode:
             _trace(f"_call enter name={name!r} args_keys={sorted(arguments.keys())}")
         try:
-            text = _dispatch(backend, name, arguments)
+            text = mode.route(backend, name, arguments)
             if not task_mode:
                 _trace(f"_call dispatch ok name={name!r} text_len={len(text)}")
         except CairntirError as exc:
@@ -1333,7 +1345,7 @@ def warm_embedder_in_background(store: DrawerStore) -> threading.Thread | None:
     return thread
 
 
-async def _amain(*, host: str = "unknown", model: str = "unknown") -> None:
+async def _amain(*, host: str = "unknown", model: str = "unknown", code_mode: bool = False) -> None:
     from cairntir.access import bind_grant, startup_token, validate_startup
 
     token = startup_token()
@@ -1348,6 +1360,25 @@ async def _amain(*, host: str = "unknown", model: str = "unknown") -> None:
     # outside the MCP server.
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+
+    if code_mode:
+        embedder = production_embedding_provider()
+
+        @contextmanager
+        def snapshot() -> Iterator[CairntirBackend]:
+            # One fresh view per execution. Discovery never opens the database.
+            store = DrawerStore(db_path(create=False), embedder, read_only=True)
+            try:
+                if token is not None:
+                    store = cast(DrawerStore, bind_grant(store, token))
+                yield CairntirBackend(store)
+            finally:
+                store.close()
+
+        server = _code_server(snapshot)
+        async with stdio_server() as (read, write):
+            await server.run(read, write, server.create_initialization_options())
+        return
 
     if token is None:
         _trace("amain start")
@@ -1416,9 +1447,12 @@ def main() -> None:
     """
     parser = argparse.ArgumentParser(description="Run the Cairntir MCP stdio server")
     parser.add_argument("--host", default="unknown")
+    parser.add_argument(
+        "--code-mode", action="store_true", help="Expose only search and bounded read-only plans"
+    )
     parser.add_argument("--model", default=os.environ.get("CAIRNTIR_MODEL", "unknown"))
     args = parser.parse_args()
-    asyncio.run(_amain(host=args.host, model=args.model))
+    asyncio.run(_amain(host=args.host, model=args.model, code_mode=args.code_mode))
 
 
 if __name__ == "__main__":

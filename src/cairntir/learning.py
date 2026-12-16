@@ -13,12 +13,15 @@ import json
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from datetime import datetime
-from typing import Final, Literal, cast
+from datetime import UTC, datetime
+from typing import Any, Final, Literal, cast
 
+from cairntir.context import _exclusions
 from cairntir.contracts import Store
 from cairntir.errors import MemoryStoreError
+from cairntir.memory.store import DrawerStore
 from cairntir.memory.taxonomy import Drawer, Layer
+from cairntir.provenance import Sensitivity, TrustLevel
 
 DiscoveryState = Literal[
     "signal",
@@ -231,18 +234,171 @@ def transition_discovery(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class SettlementPattern:
+    """A read-only tally over independent MCP settlements, never a promoted rule."""
+
+    status: Literal["held", "failed", "mixed"]
+    held: int
+    failed: int
+    evidence_ids: tuple[int, ...]
+    counterexample_ids: tuple[int, ...]
+
+
+def _pattern_key(room: str, claim: str, *, mcp: bool) -> str:
+    scoped_claim = json.dumps({"claim": claim, "room": room}, sort_keys=True, separators=(",", ":"))
+    prefix = "mcp-claim-room:" if mcp else "claim-room:"
+    return prefix + hashlib.sha256(scoped_claim.encode()).hexdigest()[:20]
+
+
+def _mcp_claim(claim: str) -> str:
+    # Preserve operators and non-ASCII text. “n < 5” and “n > 5” are different claims.
+    return " ".join(claim.casefold().split())
+
+
+def _settlements(
+    store: DrawerStore,
+    wing: str,
+    *,
+    room: str | None = None,
+    claim: str | None = None,
+    rows: list[Drawer] | None = None,
+) -> list[Drawer]:
+    # A correction can be recorded in another room in the same wing.
+    if rows is None:
+        rows = store.list_by(wing=wing, limit=None, include_expired=True)
+    by_id = {d.id: d for d in rows}
+    # Include unscored and expired successors when detecting contested evidence.
+    successors = Counter(d.supersedes_id for d in rows if d.supersedes_id is not None)
+    now = datetime.now(UTC)
+
+    def eligible(drawer: Drawer) -> bool:
+        if drawer.id is None or "derived_from" in drawer.metadata or drawer.layer is Layer.DEEP:
+            return False
+        receipt = store.get_provenance(drawer.id)
+        return (
+            receipt is not None
+            and receipt.capture_path == "mcp"
+            and receipt.trust is TrustLevel.AGENT_GENERATED
+            and receipt.sensitivity is Sensitivity.NORMAL
+            and not _exclusions((drawer, receipt), now)
+        )
+
+    observations = []
+    for obs in rows:
+        key = obs.supersedes_id
+        if (
+            key is None
+            or (room is not None and obs.room != room)
+            or type(obs.metadata.get("settles")) is not int
+            or obs.metadata["settles"] != key
+            or type(obs.metadata.get("success")) is not bool
+            or not (obs.observed_outcome or "").strip()
+            or not (obs.predicted_outcome or "").strip()
+            or not (obs.claim or "").strip()
+            or (claim is not None and _mcp_claim(obs.claim or "") != claim)
+            or successors[key] != 1
+            or obs.id in successors
+        ):
+            continue
+        prediction = by_id.get(key)
+        if (
+            prediction is not None
+            and prediction.observed_outcome is None
+            and prediction.room == obs.room
+            and prediction.claim == obs.claim
+            and prediction.predicted_outcome == obs.predicted_outcome
+            and eligible(prediction)
+            and eligible(obs)
+        ):
+            observations.append(obs)
+    return observations
+
+
+def prior_outcomes(
+    store: DrawerStore, wing: str, rows: list[Drawer], pending: set[int]
+) -> dict[int, dict[str, Any]]:
+    """Show the running score before each open prediction, using the existing wing scan."""
+    if not pending or sum(1 for d in rows if "settles" in d.metadata) < 3:
+        return {}
+    blocked = {
+        d.metadata["pattern_key"]
+        for d in rows
+        if is_discovery(d)
+        and d.metadata.get("discovery_state") in ("rejected", "expired")
+        and isinstance(d.metadata.get("pattern_key"), str)
+    }
+    observations = {obs.id: obs for obs in _settlements(store, wing, rows=rows)}
+    held: Counter[str] = Counter()
+    history: dict[str, list[int]] = defaultdict(list)
+    scores = {}
+    for drawer in sorted(rows, key=lambda d: d.id or 0):
+        key = drawer.id
+        if key is None or not drawer.claim or (key not in pending and key not in observations):
+            continue
+        group = _pattern_key(drawer.room, _mcp_claim(drawer.claim), mcp=True)
+        if group in blocked:
+            continue
+        ids = history[group]
+        if key in observations:
+            ids.append(key)
+            held[group] += int(drawer.metadata["success"])
+        elif len(ids) >= 3:
+            scores[key] = {
+                "held": held[group],
+                "failed": len(ids) - held[group],
+                "recent_observation_ids": ids[-5:],
+            }
+    return scores
+
+
+def settlement_pattern(
+    store: DrawerStore, *, wing: str, room: str, claim: str, observation_id: int
+) -> SettlementPattern | None:
+    """Report a newly settled claim without changing memory or disclosing a partial grant."""
+    if not isinstance(store, DrawerStore):
+        return None
+    normalized = _mcp_claim(claim)
+    observations = _settlements(store, wing, room=room, claim=normalized)
+    ids = tuple(sorted(d.id for d in observations if d.id is not None))
+    if len(ids) < 3 or observation_id not in ids:
+        return None
+    key = _pattern_key(room, normalized, mcp=True)
+    if any(
+        d.pattern_key == key and d.state in {"rejected", "expired"}
+        for d in list_discoveries(store, wing=wing, limit=None)
+    ):
+        return None
+    held = sum(d.metadata["success"] for d in observations)
+    failed = len(ids) - held
+    status: Literal["held", "failed", "mixed"] = "mixed"
+    if max(held, failed) / len(ids) >= 0.8:
+        status = "held" if held > failed else "failed"
+    # When evenly split, both sides contradict any proposed generalization.
+    counters = tuple(
+        sorted(
+            d.id
+            for d in observations
+            if d.id is not None and (held == failed or d.metadata["success"] != (held > failed))
+        )
+    )
+    return SettlementPattern(status, held, failed, ids, counters)
+
+
 def propose_multi_episode_discoveries(
     store: Store,
     *,
     wing: str,
     min_observations: int = 3,
     confidence_threshold: float = 0.8,
+    include_settlements: bool = False,
 ) -> list[Discovery]:
     """Propose conservative candidates from repeated prediction outcomes.
 
     Automatic analysis may create or refresh ``candidate`` records. Evidence
-    must be a uniquely bound Reason prediction/observation pair, and repeated
-    claims remain separated by room. Automation never corroborates or promotes
+    must be a uniquely bound Reason prediction/observation pair. Explicit scans
+    may also consider trusted MCP settlements separately. Claims remain
+    separated by room. Automation never corroborates or promotes
     candidates; those transitions remain evidence- and human-governed.
     """
     if min_observations < 2:
@@ -250,7 +406,7 @@ def propose_multi_episode_discoveries(
     if not 0.5 < confidence_threshold <= 1.0:
         raise ValueError("confidence_threshold must be above 0.5 and at most 1.0")
 
-    episodes: dict[tuple[str, str], list[Drawer]] = defaultdict(list)
+    episodes: dict[tuple[str, str, bool], list[Drawer]] = defaultdict(list)
     for drawer in store.list_by(wing=wing, limit=None):
         if (
             drawer.id is not None
@@ -259,7 +415,11 @@ def propose_multi_episode_discoveries(
             and isinstance(drawer.metadata.get("success"), bool)
             and _is_bound_reason_observation(store, drawer)
         ):
-            episodes[(drawer.room, _normalize_claim(drawer.claim))].append(drawer)
+            episodes[(drawer.room, _normalize_claim(drawer.claim), False)].append(drawer)
+
+    if include_settlements and isinstance(store, DrawerStore):
+        for drawer in _settlements(store, wing):
+            episodes[(drawer.room, _mcp_claim(drawer.claim or ""), True)].append(drawer)
 
     current_by_pattern = {
         item.pattern_key: item
@@ -267,7 +427,7 @@ def propose_multi_episode_discoveries(
         if item.pattern_key is not None
     }
     proposed: list[Discovery] = []
-    for (room, normalized_claim), observations in sorted(episodes.items()):
+    for (room, normalized_claim, mcp), observations in sorted(episodes.items()):
         by_prediction: dict[int, list[Drawer]] = defaultdict(list)
         for observation in observations:
             if observation.supersedes_id is not None:
@@ -282,19 +442,19 @@ def propose_multi_episode_discoveries(
             continue
 
         evidence_ids = tuple(sorted(item.id for item in observations if item.id is not None))
-        scoped_claim = json.dumps(
-            {"claim": normalized_claim, "room": room},
-            sort_keys=True,
-            separators=(",", ":"),
-        )
-        pattern_key = "claim-room:" + hashlib.sha256(scoped_claim.encode()).hexdigest()[:20]
+        pattern_key = _pattern_key(room, normalized_claim, mcp=mcp)
         fingerprint = hashlib.sha256(
             json.dumps(evidence_ids, separators=(",", ":")).encode()
         ).hexdigest()
         previous = current_by_pattern.get(pattern_key)
         if previous is not None and previous.evidence_fingerprint == fingerprint:
             continue
-        if previous is not None and previous.state in {"corroborated", "promoted"}:
+        if previous is not None and previous.state in {
+            "corroborated",
+            "promoted",
+            "rejected",
+            "expired",
+        }:
             continue
 
         reliable = success_rate >= confidence_threshold
@@ -312,7 +472,7 @@ def propose_multi_episode_discoveries(
         title = f"Repeated claim {direction} in {room!r}: {observations[0].claim}"
         summary = (
             f"Within room {room!r}, across {len(observations)} recorded episodes, "
-            f"this claim {direction} "
+            "this claim held "
             f"{len(successes)} time(s) and failed {len(observations) - len(successes)} "
             f"time(s) (calibrated confidence {confidence:.0%}). This is an automatic "
             "candidate, not a promoted rule."
@@ -340,6 +500,25 @@ def propose_multi_episode_discoveries(
             )
         )
     return proposed
+
+
+def _live_settlement_ids(store: Store, wing: str) -> dict[str, tuple[int, ...]]:
+    """Rebuild the evidence sets once per wing so old tallies stay historical."""
+    from cairntir.access import AccessDenied, ScopedStore
+
+    if isinstance(store, ScopedStore):
+        try:
+            store._authorize_complete_wing(wing)
+        except AccessDenied:
+            return {}
+    elif not isinstance(store, DrawerStore):
+        return {}
+    grouped: dict[str, list[int]] = defaultdict(list)
+    for obs in _settlements(cast(DrawerStore, store), wing):
+        if obs.id is not None and obs.claim:
+            key = _pattern_key(obs.room, _mcp_claim(obs.claim), mcp=True)
+            grouped[key].append(obs.id)
+    return {key: tuple(sorted(ids)) for key, ids in grouped.items()}
 
 
 def list_discoveries(
@@ -386,7 +565,19 @@ def list_discoveries(
     if state is not None:
         leaves = [item for item in leaves if item.state == state]
     if active_only:
-        leaves = [item for item in leaves if item.state in _ACTIVE_STATES]
+        live: dict[str, dict[str, tuple[int, ...]]] = {}
+        active = []
+        for item in leaves:
+            if item.state not in _ACTIVE_STATES:
+                continue
+            key = item.pattern_key
+            if item.state == "candidate" and key and key.startswith("mcp-claim-room:"):
+                if item.wing not in live:
+                    live[item.wing] = _live_settlement_ids(store, item.wing)
+                if item.evidence_ids != live[item.wing].get(key):
+                    continue
+            active.append(item)
+        leaves = active
         if callable(getattr(store, "_procedure_records", None)):
             from cairntir.memory.store import DrawerStore
             from cairntir.procedures import ProcedureBook, practice_read_view
@@ -561,3 +752,59 @@ def _counterexample_ids(drawer: Drawer) -> tuple[int, ...]:
     ):
         raise MemoryStoreError(f"drawer #{drawer.id} has invalid discovery counterexamples")
     return tuple(value)
+
+
+def is_discovery(drawer: Drawer) -> bool:
+    """Recognize a ledger revision before rendering ordinary memory."""
+    return drawer.room == DISCOVERY_ROOM and drawer.metadata.get("kind") == _DISCOVERY_KIND
+
+
+def brief_discoveries(
+    store: DrawerStore, wing: str, *, limit: int | None = 5
+) -> tuple[list[Drawer], str | None]:
+    """Select current evidence for automatic context, never an old approval."""
+    from cairntir.access import AccessDenied
+    from cairntir.derivation import derivation_status, is_withheld
+
+    if not store.list_by(wing=wing, room=DISCOVERY_ROOM, limit=1):
+        return [], None
+    now = datetime.now(UTC)
+
+    def usable(key: int, *, cited: tuple[int, ...] = ()) -> Drawer | None:
+        # A filtered scan can hide a withdrawal. Ask for the whole family of
+        # this particular record, including expired and out-of-scope successors.
+        try:
+            family = store.reference_family(key)
+        except AccessDenied:
+            return None
+        # A lesson may deliberately compare a source and its successor (e.g.
+        # immediate and delayed teach-backs). Both must pass every check below.
+        if len(family) > 2 or any(row.id != key and row.id not in cited for row, _ in family):
+            return None
+        source = next((record for record in family if record[0].id == key), None)
+        if source is None:
+            return None
+        drawer, receipt = source
+        if drawer.wing != wing or drawer.layer is Layer.DEEP:
+            return None
+        if _exclusions((drawer, receipt), now):
+            return None
+        return None if is_withheld(derivation_status(store, key)) else drawer
+
+    try:
+        selected: list[Drawer] = []
+        for item in list_discoveries(store, wing=wing, active_only=True, limit=None):
+            leaf = usable(item.drawer_id)
+            if (
+                leaf is not None
+                and item.evidence_ids
+                and all(usable(key, cited=item.evidence_ids) for key in item.evidence_ids)
+            ):
+                selected.append(leaf)
+                if len(selected) == limit:
+                    break
+    except AccessDenied:
+        return [], "Discoveries withheld because the full revision history is unavailable."
+    except (MemoryStoreError, ValueError) as exc:
+        return [], f"Discoveries withheld pending a ledger check ({type(exc).__name__})."
+    return selected, None

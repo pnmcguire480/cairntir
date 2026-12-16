@@ -109,11 +109,11 @@ jobs:
           CAIRNTIR_Q07_WHEELHOUSE: ${{ runner.temp }}/q07-wheels
           PYTHONPYCACHEPREFIX: ${{ runner.temp }}/q05-test-bytecache
         # Pull requests run the core set here on all nine platforms and the
-        # acceptance folder as parallel parts below; the 87% floor is then
+        # acceptance folder as parallel parts below; the 90% floor is then
         # enforced on the combined data by the "Coverage floor" job. Every
         # other trigger (main, manual dispatch) runs the complete suite and
         # the floor in this one step, as before. No test is dropped.
-        run: uv run --no-sync python -X pycache_prefix="${{ runner.temp }}/q05-test-bytecache" -m pytest -m "not slow" ${{ github.event_name == 'pull_request' && '--ignore=tests/acceptance --cov-fail-under=0' || '--cov-fail-under=87' }} -o verbosity_assertions=2 --junitxml="${{ runner.temp }}/source-tests.xml" --cov-report=json:"${{ runner.temp }}/source-coverage.json"
+        run: uv run --no-sync python -X pycache_prefix="${{ runner.temp }}/q05-test-bytecache" -m pytest -m "not slow" ${{ github.event_name == 'pull_request' && '--ignore=tests/acceptance --cov-fail-under=0' || '--cov-fail-under=90' }} -o verbosity_assertions=2 --junitxml="${{ runner.temp }}/source-tests.xml" --cov-report=json:"${{ runner.temp }}/source-coverage.json"
       - name: Retain source test results
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -205,7 +205,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Pull requests only. Enforces the same 87% floor the single test step
+  # Pull requests only. Enforces the same 90% floor the single test step
   # enforces elsewhere, on the combined data of the core set and every
   # acceptance part (ubuntu-latest / Python 3.12), and proves the parts ran
   # the complete selected suite exactly once.
@@ -248,7 +248,7 @@ jobs:
       - name: Combined coverage floor
         run: |
           uv run --no-sync coverage combine --keep "${{ runner.temp }}"/coverage-parts/*/.coverage
-          uv run --no-sync coverage report --fail-under=87
+          uv run --no-sync coverage report --fail-under=90
 
   eval:
     name: LongMemEval R@5 Gate
@@ -309,6 +309,9 @@ jobs:
         run: uv build
       - name: Cache production embedding model for installed verification
         run: uv run python -c "from cairntir.memory.embeddings import production_embedding_provider; production_embedding_provider().embed(['package verification'])"
+      - name: Check Workspace curation and recovery with an isolated store
+        if: runner.os == 'Windows'
+        run: node --test tests/obsidian_study.cjs
       - name: Verify installed wheel through CLI and MCP
         shell: bash
         run: uv run python scripts/verify_package.py --wheel dist/*.whl --output .cairntir/package-proof

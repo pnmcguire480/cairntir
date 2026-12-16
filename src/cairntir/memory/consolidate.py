@@ -96,7 +96,11 @@ def detect_contradictions(
     case-insensitively with whitespace collapsed so trivial formatting
     drift does not mask a real contradiction.
     """
-    drawers = store.list_by(wing=wing, limit=limit)
+    return contradictions_in(store.list_by(wing=wing, limit=limit))
+
+
+def contradictions_in(drawers: list[Drawer]) -> list[Contradiction]:
+    """Compare claims within a single snapshot of visible drawers."""
     # Keep only drawers that actually assert a claim. Preserve insertion
     # order by id ascending so "first" is deterministic.
     with_claim = sorted(

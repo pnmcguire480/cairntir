@@ -31,6 +31,7 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
+from cairntir.diagnostics import trace
 from cairntir.errors import EmbeddingError
 from cairntir.memory.artifacts import MissingArtifactsError, PinnedArtifacts
 
@@ -140,6 +141,22 @@ silently re-truncate the very drawers 1.5.0 widened the window to fit.
 
 PRODUCTION_DIMENSION = 512
 """Output dimension of :data:`PRODUCTION_MODEL`. MiniLM was 384."""
+
+
+def _inference_batches(texts: Sequence[str]) -> Iterator[list[str]]:
+    # Attention pads every row to the longest input and allocates quadratically.
+    # Limit the padded batch without changing the stored chunk boundaries.
+    start = 0
+    while start < len(texts):
+        end = start + 1
+        longest = len(texts[start])
+        while end < min(len(texts), start + 32):
+            longest = max(longest, len(texts[end]))
+            if (end - start + 1) * longest**2 > 4096**2:
+                break
+            end += 1
+        yield list(texts[start:end])
+        start = end
 
 
 class FastEmbedProvider:
@@ -288,7 +305,12 @@ class FastEmbedProvider:
         try:
             _embed_trace("fastembed embed entering encode")
             with _silence_io():
-                vectors = list(self._model.embed(list(texts)))  # type: ignore[attr-defined]
+                vectors = []
+                for batch in _inference_batches(texts):
+                    encoded = list(self._model.embed(batch))  # type: ignore[attr-defined]
+                    if len(encoded) != len(batch):
+                        raise EmbeddingError("fastembed returned an incomplete batch")  # noqa: TRY301
+                    vectors.extend(encoded)
             _embed_trace(f"fastembed embed encode complete n_vecs={len(vectors)}")
         except Exception as exc:
             _embed_trace(f"fastembed embed encode FAILED {type(exc).__name__}: {exc}")
@@ -411,19 +433,8 @@ class SentenceTransformerProvider:
 
 
 def _embed_trace(message: str) -> None:
-    """Best-effort diagnostic trace into the MCP server log.
-
-    Embedder code can be reached from many call paths (CLI, MCP server,
-    direct Python). Only the MCP server has a log file; in other
-    contexts, fall through silently. We reuse the MCP server's
-    ``_trace`` helper to keep one timeline across the whole stack.
-    """
-    try:
-        from cairntir.mcp.server import _trace as _mcp_trace
-
-        _mcp_trace(f"embed: {message}")
-    except (ImportError, OSError):
-        return
+    """Write to the shared log without loading the MCP server during embedding."""
+    trace(f"embed: {message}")
 
 
 def _cached_hub_snapshot(source: str, cache: Path) -> Path | None:

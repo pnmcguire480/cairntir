@@ -1,20 +1,32 @@
-# Cairntir 1.14.1: the work toward 2.0
+# Cairntir 2.0.0 Alpha 5
 
-Version 1.14.1 continues publishing the work toward 2.0 on PyPI, begun with 1.13.0, so it can be used and tested while the rest of the roadmap is finished. It is not the completed 2.0 release: 2.0.0 is reserved for the finished roadmap. Earlier builds of this work were GitHub-only previews numbered 2.0.0a1 to 2.0.0a4, and the 1.13 and 1.14 releases replace them. Some features below are still experimental and say so.
+[Download Alpha 5 from GitHub](https://github.com/pnmcguire480/cairntir/releases/tag/alpha-2.0.0a5).
+For Windows, extract the complete **Cairntir-Alpha-5-Windows.zip** and open **START-HERE.html**.
+The kit includes the Python wheel and the desktop Workspace plugin with a personal
+NotebookLM adapter. Automatic Code Mode runs in the normal MCP server.
+The [workflow guide](docs/research/v2-workflows.html#study) explains source selection,
+replacement, duplicate prevention and disconnecting.
 
-## Install or upgrade
+## Install the core in a separate environment
 
-Use Python 3.11–3.13.
+Use Python 3.11, 3.12 or 3.13. On Windows run these commands from the extracted kit.
+Choose a new empty folder for this trial. The default stable package remains on PyPI.
 
-```sh
-python -m pip install --upgrade cairntir
-cairntir version
-cairntir --help
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .\cairntir-2.0.0a5-py3-none-any.whl
+$env:CAIRNTIR_HOME = Join-Path $PWD "pilot-home"
+.\.venv\Scripts\cairntir.exe version
 ```
 
-**Upgrading an existing store from 1.12 or earlier needs one manual step.** This version uses database schema 8 and binds the semantic index to the exact model files and runtime versions. Until you rebuild the index, semantic search and saving new memories are refused; reading a drawer by id with `cairntir get` and counting with `cairntir status` keep working. Stop every client that uses the store, then run `cairntir reindex --yes --backup /absolute/path/to/new-backup.db`. The command writes that backup before it changes anything. Read the [upgrade guide](docs/embedding-artifacts.md) first. This upgrade, its restore and its rollback have been exercised on two Windows machines; other platforms have automated coverage only.
+Expect `cairntir 2.0.0a5`. Use the same absolute home path in the MCP host and
+Workspace plugin. Keep your original store and host configuration for rollback.
+You can also install the standalone wheel in a new virtual environment on macOS or Linux.
+The optional Flyposter + Agents connection needs a separate Windows installation
+of Flyposter and an owner-only Google notebook. Neither application credentials nor
+private project materials are included. See [Workspace setup](addons/cairntir_obsidian/README.md).
 
-If you installed a 2.0.0a preview, `pip` treats it as newer than 1.14.1. Install this version explicitly with `python -m pip install "cairntir==1.14.1"`.
+**Upgrading an existing store from 1.12 or earlier needs one manual step.** This version uses database schema 8 and binds the semantic index to the exact model files and runtime versions. Until you rebuild the index, semantic search and saving new memories are refused; reading a drawer by id with `cairntir get` and counting with `cairntir status` keep working. Stop every client that uses the store, then run `cairntir reindex --yes --backup /absolute/path/to/new-backup.db`. The command writes that backup before it changes anything. Read the [upgrade guide](docs/embedding-artifacts.md) first. This upgrade, its restore and its rollback have been exercised on two Windows machines; other platforms have automated coverage only.
 
 Connect your client's MCP configuration to the `cairntir-mcp` executable, or run `cairntir setup`. The existing MCP tool names remain available. Ordinary memory does not require enabling experimental background workers or native agent adapters.
 
@@ -37,7 +49,7 @@ English text saying a decision was reversed does not automatically create a supe
 
 Dream is an explicit opt-in preview with bounded background scheduling, candidates and stop/cancellation handling. Integrated usefulness/resource qualification remains incomplete; proposals do not automatically authorize code edits, rule promotion or memory deletion. A first real-model run (Mistral 7B through Ollama, 10 November 2026) found that Dream discarded every real answer because it never asked for its reply format; that is fixed in 1.14.0. After the fix the run met the input, call-budget, stop and offline limits, but the original one-second tick limit of under 4 seconds failed in two of four timed runs (4.045 and 4.114 seconds). Those runs had no usefulness threshold or hardware limit to measure against. The maintainer set both afterwards. Dream is useful enough if the maintainer marks at least 3 of 10 proposals as worth acting on and none cites the wrong memories. The hardware limit is a model that fits in 5 GB of graphics memory and 8 GB of RAM, with Dream's own processes under 0.2 GB. The recorded resource use is within that limit: about 4.1 GB of graphics memory, 1.4 GB of RAM and 0.11 GB for Dream itself. The maintainer marked 3 of 10 real suggestions as worth acting on, with no wrong citations, which meets the bar exactly. The suggestions were drawn from made-up test notes, so this is weak evidence that Dream is useful on real memory. The tick limit stays at 4 seconds, and its failures stay recorded. An independent check on 12 November 2026 measured 5.10 to 5.25 seconds against the same limit on the maintainer's PC, with no data loss and no wrong answer. On 13 November 2026 the maintainer accepted that speed for 2.0: "I've seen it. It's fine, passable." That is an acceptance of a known limit, not a pass: the limit and every failed measurement stay on record.
 
-Audience/angle/channel/outline pipelines, HumanFlow teaching, field pilots and feedback efficacy remain unfinished. Candidate lessons stay candidates/HOLD. The local study exporter is usable and `cairntir study-deliver` stages uniquely named upload files with an add/replace/keep plan, proven locally against a simulated notebook; actual NotebookLM arrival and update in a real notebook (R13) remains open until the maintainer confirms it. The calendar does not publish content to external platforms.
+Audience/angle/channel/outline pipelines, HumanFlow teaching, field pilots and feedback efficacy remain unfinished. Candidate lessons stay candidates/HOLD. Workspace can sync approved study changes through Flyposter. A private synthetic rehearsal verified four uploaded sources, an unchanged retry, a single replacement and a grounded answer. The rehearsal used simulated Obsidian controls. Independent user qualification remains separate. The calendar does not publish content to external platforms.
 
 ## Known verification limits
 
@@ -49,7 +61,10 @@ preserves three failed runner reports and the exact limits of that assessment.
 These results do not establish protected evaluator custody or multi-platform
 release readiness. The older packaging limitations below are historical.
 
-**Coverage floor.** On 9 November 2026 the maintainer set an 87% coverage floor for this release, with 90% owed on a later date. The alpha previews used an 85% floor set on 4 November 2026. Earlier runs keep their results under the 90% floor they were measured against. See the [CI record](docs/release/v2-alpha-ci.md).
+**Coverage floor.** New work must meet 90% overall statement and branch coverage
+combined. The 85% and 87% thresholds adopted on 4 and 9 November 2026 remain
+part of the historical [CI record](docs/release/v2-alpha-ci.md). Every earlier
+result keeps its original threshold.
 
 **2.0.0a1 search bug, fixed here.** In 2.0.0a1, every semantic search fails once a store passes 4,096 indexed chunks. Upgrade to this alpha if you installed that one.
 
@@ -71,9 +86,9 @@ historical; they do not describe the current head.
 - Independent protected evaluator custody and complete installed upgrade/restore/rollback qualification remain open. Second supported-machine readiness is verified for embedding identity only (E22, below).
 - Local packaging smoke checks establish a build/install/basic-memory/MCP server construction and tool metadata only. They do not establish model efficacy, graphical host adoption or stable release readiness.
 
-## Follow-up roadmap
+## Historical follow-up roadmap
 
-The original 35 commitments remain assigned: 28 component criteria complete, 7 open. This count is not a count of new features. The stable 2.0 planning target remains 6 November 2026, with 7 November reserve and 5 November GO/NO-GO; unresolved gates still determine readiness.
+The November plan recorded 28 complete and 7 open component criteria. The dates below are historical targets. Alpha 5 remains a preview.
 
 | Follow-up | Target |
 | --- | --- |

@@ -7,7 +7,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from cairntir.contracts import Store
-from cairntir.memory.consolidate import detect_contradictions
+from cairntir.memory.consolidate import contradictions_in
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,7 +30,7 @@ class CalibrationReport:
 
 def calibration_report(store: Store, *, wing: str) -> CalibrationReport:
     """Aggregate resolved and unresolved prediction-bound drawers."""
-    drawers = store.list_by(wing=wing, limit=100_000)
+    drawers = store.list_by(wing=wing, limit=None)
     predictions = [
         drawer
         for drawer in drawers
@@ -71,7 +71,7 @@ def calibration_report(store: Store, *, wing: str) -> CalibrationReport:
         confidence_low=low,
         confidence_high=high,
         mean_prediction_belief_mass=sum(masses) / len(masses) if masses else None,
-        contradictions=len(detect_contradictions(store, wing=wing)),
+        contradictions=len(contradictions_in(drawers)),
         outcomes_by_room=dict(sorted(rooms.items())),
     )
 

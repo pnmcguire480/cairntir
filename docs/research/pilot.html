@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Cairntir memory preview • Pilot feedback</title>
+<style>
+:root{--ink:#142f31;--teal:#09685a;--paper:#fafaf6;--light:#e6f2ed;--line:#cbd8d1;--accent:#a04318}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.5 system-ui,sans-serif}
+main{width:min(100% - 2.2rem,760px);margin:auto;padding:2.5rem 0}
+header,.actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem}
+header{border-bottom:2px solid var(--teal);padding-bottom:.9rem}
+header,#progress{color:var(--teal);font:650 .76rem/1.5 system-ui;letter-spacing:.09em;text-transform:uppercase}
+h1,h2{font:normal clamp(2.6rem,6vw,4rem)/1.1 Georgia,serif;letter-spacing:-.035em;text-wrap:balance;margin:.55em 0 .3em}
+h2{font-size:clamp(1.85rem,4vw,2.45rem);margin-top:.25em}
+.lede{font:1.25rem/1.45 Georgia,serif;margin:.6em 0 1em}
+aside{padding:.8rem 1rem;border-left:4px solid var(--accent);background:#f7ede3;font-size:.96rem}
+details{margin:1rem 0}
+summary{cursor:pointer;color:var(--teal);font-weight:650}
+details p{margin:.5em 0}
+#progress{margin:1.4rem 0 0;border-top:1px solid var(--line);padding-top:1.15rem}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.2rem}
+label,legend{display:block;font-weight:650}
+label,fieldset{margin-top:.95rem}
+fieldset{border:0;padding:0;min-width:0;margin-inline:0}
+legend{padding:0}
+small,footer,#status{display:block;font-size:.91rem;font-weight:400}
+input,select,textarea,button{font:inherit;color:inherit;background:white;border:1px solid #768b85;border-radius:5px;padding:.65rem}
+input:not([type=checkbox],[type=radio]),select,textarea{width:100%;margin-top:.3rem}
+textarea{display:block;min-height:5rem;resize:vertical}
+.options{display:flex;gap:.65rem;flex-wrap:wrap}
+.options label,.review{display:flex;gap:.5rem;align-items:flex-start;cursor:pointer}
+.options label{flex:auto;background:var(--light);padding:.75rem;margin-top:.45rem;border-radius:5px}
+input[type=checkbox],input[type=radio]{accent-color:var(--teal);width:1.2rem;height:1.2rem;margin:.18em 0 0;flex:none}
+.actions{margin:1.3rem 0 0}
+button{border:1px solid var(--teal);cursor:pointer;background:var(--teal);color:white;font-weight:650;padding:.65rem 1.1rem}
+button:hover{background:var(--ink)}
+button.secondary{color:var(--teal);background:transparent}
+button.secondary:hover{background:var(--light)}
+#back{margin-right:auto}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+pre{color:#eefbf4;background:var(--ink);padding:1.1em;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere;font:.92rem/1.55 Consolas,monospace}
+footer{border-top:2px solid var(--teal);padding-top:.9rem;margin-top:1.45rem}
+[hidden]{display:none!important}
+@media(max-width:570px){main{padding-top:1rem}body{font-size:16px}.grid{grid-template-columns:1fr}button{padding:.65rem .8rem}}
+</style>
+</head>
+<body>
+<main>
+<header><span>Cairntir / Memory preview</span><span>R16 · Offline pilot</span></header>
+<h1>What did you observe?</h1>
+<noscript>This offline form needs JavaScript to prepare the download.</noscript>
+<form id="pilot" autocomplete="off" spellcheck="false" hidden>
+<p id="progress"></p>
+<section>
+<h2 tabindex="-1">Set up one test</h2>
+<p class="lede">Would you try one memory workflow independently and tell us where you would change it? A blocked attempt is useful feedback too.</p>
+<aside>Use a disposable store and invented examples. Keep names, private memories, file paths, keys, grant files and raw logs out of every field.</aside>
+<details><summary>How the ten-person pilot works</summary>
+<p>Use the order of qualifying signup comments in GitHub issue #198. The first volunteer is P01, the second is P02 and the tenth is P10. Use the same preview build. Open a fresh copy for each observation and reuse your code for follow-ups. Several reports from one person count as one participant.</p>
+<p>Work independently. A maintainer reviews the redacted reports to decide what to fix or improve in the next roadmap. Automated checks and sample reports do not count as participants.</p></details>
+<div class="grid">
+<label>Participant code<input required name="participant" maxlength="3" pattern="P(0[1-9]|10)" placeholder="P01" title="Use your signup position, P01 through P10."></label>
+<label>Preview build<input required name="build" maxlength="80" placeholder="Version or commit supplied"></label>
+<label>Operating system and version<input required name="system" maxlength="80" placeholder="Windows 11"></label>
+<label>Agent host and version<input required name="host" maxlength="100" placeholder="Host or CLI and version"></label>
+</div>
+<label>Workflow
+<select name="workflow" required>
+<option value="">Choose a task</option>
+<option value="reversal">Reopen a reversed decision</option>
+<option value="prediction">Review repeated predictions</option>
+<option value="withdrawal">Withdraw a discovery</option>
+<option value="code-mode">Check a read-only plan</option>
+<option value="other">Another memory workflow</option>
+</select></label>
+<p id="prompt" role="status"></p>
+</section>
+<section hidden>
+<h2 tabindex="-1">Describe the attempt</h2>
+<aside>Stop if data disappears, access exceeds a grant, a read-only plan writes anything, or a disputed outcome appears settled. Record the failure without repeating the risky step.</aside>
+<label>Steps to reproduce<small>Include setup and actions in order. Use invented examples only.</small><textarea required name="steps" rows="4" maxlength="2500"></textarea></label>
+<label>Expected result<textarea required name="expected" rows="2" maxlength="1000"></textarea></label>
+<label>Actual result or blocker<small>Describe one visible outcome in your own words. Redact any evidence.</small><textarea required name="observed" rows="3" maxlength="2000"></textarea></label>
+<fieldset><legend>Outcome</legend>
+<div class="options">
+<label><input type="radio" name="outcome" required value="pass">Pass</label>
+<label><input type="radio" name="outcome" required value="fail">Fail</label>
+<label><input type="radio" name="outcome" required value="blocked">Blocked</label>
+</div></fieldset>
+</section>
+<section hidden>
+<h2 tabindex="-1">Explain the impact</h2>
+<label>Effect on your work<small>What could you finish? What was delayed, lost or at risk?</small><textarea required name="impact" rows="3" maxlength="1000"></textarea></label>
+<label>Recovery<small>What did you try and did it work? Say if recovery was unnecessary or unsafe.</small><textarea required name="recovery" rows="3" maxlength="1000"></textarea></label>
+<label>What should change first?<small>Describe the improvement that would matter most, or what to keep.</small><textarea required name="improvement" rows="3" maxlength="1000"></textarea></label>
+</section>
+<section hidden>
+<h2 tabindex="-1">Review your report</h2>
+<p>This is the entire JSON file. Go back to remove private details. You decide whether to share the file with the maintainer.</p>
+<pre id="preview"></pre>
+<label class="review"><input type="checkbox" id="reviewed" required>I reviewed this report for private information and recorded my own observations.</label>
+</section>
+<div class="actions">
+<button type="button" class="secondary" id="back" hidden>Back</button>
+<button type="submit" id="next">Continue</button>
+</div>
+<p id="status" role="status"></p>
+</form>
+<footer>All fields are required. The form sends nothing and keeps no saved draft. Download before closing. The file stays on your device.</footer>
+</main>
+<script>
+"use strict";
+const form = document.getElementById("pilot");
+const pages = [...form.querySelectorAll("section")];
+const back = document.getElementById("back");
+const next = document.getElementById("next");
+const reviewed = document.getElementById("reviewed");
+const preview = document.getElementById("preview");
+const statusLine = document.getElementById("status");
+const hints = {
+  reversal: "Save a decision, correct it, then reopen the project. Check the original text and the current decision separately.",
+  prediction: "Score three predictions on one claim. Record a miss and withdraw an observation. Check the tally in a fresh brief.",
+  withdrawal: "Withdraw a previously approved discovery. Check whether an earlier approval still appears in a fresh handoff.",
+  "code-mode": "Try the same read-only plan with a small budget and then a revoked grant. Check for an omission receipt and a refusal.",
+  other: "Pick a task that matters to you. Record the starting conditions so another tester can repeat it."
+};
+let page = 0;
+function report() {
+  const record = {schema: "cairntir.pilot.v1"};
+  for (const [key, value] of new FormData(form)) record[key] = value.trim();
+  return JSON.stringify(record, null, 2);
+}
+function show(index) {
+  page = index;
+  pages.forEach((section, i) => { section.hidden = i !== page; });
+  document.getElementById("progress").textContent = "Step " + (page + 1) + " of " + pages.length;
+  back.hidden = page === 0;
+  next.textContent = page === pages.length - 1 ? "Download JSON" : "Continue";
+  reviewed.checked = false;
+  statusLine.textContent = "";
+  preview.textContent = page === pages.length - 1 ? report() : "";
+}
+function move(index) {
+  show(index);
+  pages[page].querySelector("h2").focus();
+}
+form.elements.workflow.addEventListener("change", event => {
+  document.getElementById("prompt").textContent = hints[event.target.value] || "";
+});
+back.addEventListener("click", () => move(page - 1));
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  for (const field of pages[page].querySelectorAll("input, textarea, select")) {
+    field.setCustomValidity(field.value.trim() ? "" : "Please complete this field.");
+    if (!field.reportValidity()) return;
+  }
+  if (page < pages.length - 1) {
+    move(page + 1);
+    return;
+  }
+  const json = report();
+  if (json !== preview.textContent) {
+    show(page);
+    statusLine.textContent = "The report changed. Review this copy before downloading.";
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([json], {type: "application/json"}));
+  link.download = "cairntir-pilot-" + form.elements.participant.value + ".json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  statusLine.textContent = "Download requested. Check your downloads for " + link.download + ". Nothing was sent.";
+});
+form.noValidate = true;
+form.reset();
+show(0);
+form.hidden = false;
+</script>
+</body>
+</html>

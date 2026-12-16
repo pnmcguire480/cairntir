@@ -1,0 +1,146 @@
+{
+  "model_id": "codex-host",
+  "brief_sha256": "71be8f0eb472df8edc1fb35ebd3e4c26881da44f612316cd9d45cbbf344126dd",
+  "responses": [
+    {
+      "idea_id": "failing-check",
+      "angle": "Leave one reproducible failing check before signing off.",
+      "response": {
+        "schema": "cairntir.channel-output.v1",
+        "assumptions": [
+          {
+            "id": "access",
+            "claim": "The incoming reviewer can check out the example revision and run the project tests locally.",
+            "reason": "Access, setup instructions and dependencies vary across contributor environments.",
+            "source_ids": []
+          }
+        ],
+        "adaptations": [
+          {
+            "channel_id": "community-discussion",
+            "format_id": "question-post",
+            "hook": "Your review partner wakes up to a red build. What goes in your last comment?",
+            "content": {
+              "title": "How much of a failing test belongs in the handoff?",
+              "body": "Suppose a volunteer reviewing a CSV parser has five minutes left. I would leave this note on the pull request.\n\nCommit a41c9de. Run pytest -q tests/test_csv.py::test_empty_field. Expected three fields from a,,b. Observed two. Could you check where the middle field disappears?\n\nI left out the full runner log. A short note is easier to scan, but it may hide a version mismatch.",
+              "closing_question": "Which detail would you add before taking this review, and what would you remove to make room?"
+            },
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "assumption_ids": [
+              "access"
+            ]
+          },
+          {
+            "channel_id": "newsletter",
+            "format_id": "short-note",
+            "hook": "The next reviewer needs a way to see the failure.",
+            "content": {
+              "subject": "A red check worth leaving overnight",
+              "preview": "Try a three-line note on the next pull request you hand over.",
+              "body": "A red badge tells someone where you stopped. Give them a way to start.\n\nImagine a CSV change that drops an empty field. Before signing off, leave three lines in the review.\n\n1. Revision a41c9de, on the pull request branch.\n2. Run pytest -q tests/test_csv.py::test_empty_field.\n3. The input a,,b should yield three fields. It yields two. Please check whether the split or the cleanup step loses the middle one.\n\nOn your next shift, look for one thing in the reply. Could your teammate run the check as written? If setup got in the way, add the missing prerequisite to the next note.",
+              "call_to_action": "Reply with the first question your reviewer still had. Remove project names and private output."
+            },
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "assumption_ids": [
+              "access"
+            ]
+          },
+          {
+            "channel_id": "short-video",
+            "format_id": "thirty-second-concept",
+            "hook": "Three fields went in. Only two came out.",
+            "content": {
+              "spoken_opening": "You're signing off. The next reviewer sees a red badge. Can they make the failure happen?",
+              "screen_text": "Example • a,,b • expected 3 fields • got 2",
+              "visual_concept": "Start on a mock red check. Zoom into the missing middle field, reveal the commit and a single pytest command, then show the incoming reviewer reproducing the mismatch.",
+              "call_to_action": "Try the handoff on one pull request and tell us what was missing."
+            },
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "assumption_ids": [
+              "access"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "idea_id": "decision-reversal",
+      "angle": "Pair a reversed review decision with the evidence that changed it.",
+      "response": {
+        "schema": "cairntir.channel-output.v1",
+        "assumptions": [
+          {
+            "id": "access",
+            "claim": "The project keeps old review threads reachable and supports links to an individual comment.",
+            "reason": "Some tools collapse outdated threads or restrict access to earlier revisions.",
+            "source_ids": []
+          }
+        ],
+        "adaptations": [
+          {
+            "channel_id": "community-discussion",
+            "format_id": "question-post",
+            "hook": "Two review comments disagree. Would you edit the first one or add a correction?",
+            "content": {
+              "title": "How do you retire a review decision without erasing its reason?",
+              "body": "In a mock CSV review, an early comment says to skip blank fields. Later someone shows that a,,b moves the third column into the second slot. The maintainer now wants empty fields preserved.\n\nI would reply on the original thread, quote the old advice and link the example that changed the decision. A teammate opening the old comment first could follow the correction.",
+              "closing_question": "Where would you put the correction so someone reviewing tomorrow sees it before changing the parser?"
+            },
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "assumption_ids": [
+              "access"
+            ]
+          },
+          {
+            "channel_id": "newsletter",
+            "format_id": "short-note",
+            "hook": "A reversal earns its place in the review when readers can check the reason.",
+            "content": {
+              "subject": "When yesterday's review advice would break today's patch",
+              "preview": "Leave the old comment in place and attach the case that changed your mind.",
+              "body": "Imagine you suggested dropping empty fields from a CSV row. A contributor comes back with a,,b. Remove that gap and the value b changes columns.\n\nWrite a reply on the old thread. Quote the earlier suggestion, mark it withdrawn, and state the replacement. Then show the row and link the regression check that keeps b in column three.\n\nRead the thread from the oldest comment. Can a reviewer joining tomorrow tell which behavior to preserve? If the correction is stranded elsewhere, close the loop with a link.",
+              "call_to_action": "Send a redacted example of a decision your team revised. What evidence made the difference?"
+            },
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "assumption_ids": [
+              "access"
+            ]
+          },
+          {
+            "channel_id": "short-video",
+            "format_id": "thirty-second-concept",
+            "hook": "One comma changed my review.",
+            "content": {
+              "spoken_opening": "Imagine two comments on the same pull request. One says skip blanks. The other says keep them. Which should you follow?",
+              "screen_text": "Example • a,,b • keep b in column 3",
+              "visual_concept": "Split the screen between two conflicting comments. Animate the last value sliding left, then restore the empty cell. Draw a line from the old advice to the correction and its test.",
+              "call_to_action": "Find one reversed decision in a review. Can you follow the evidence?"
+            },
+            "source_ids": [
+              "angle",
+              "audience"
+            ],
+            "assumption_ids": [
+              "access"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
