@@ -2,8 +2,12 @@
 
 ## [Unreleased]
 
+## [2.0.0a5] - 2026-12-16
+
 ### Added
 
+- `study-curate` updates a local notebook selection by drawer number and checks the expected revision. `study-sync` stages personal notebook updates or reconciles explicitly managed Enterprise sources. See the [study workflow](docs/research/v2-workflows.html#study).
+- `sync_personal` verifies managed source revisions through a browser adapter and checks replacements before retiring earlier copies. The bundled Workspace adapter uses a separate Flyposter + Agents installation to sync approved selections to a connected private notebook.
 - The [v2 preview guide](docs/research/v2-workflows.html) connects audience evidence, ranked ideas, three channel drafts, an outline and linked actions. `cairntir ideation show` rechecks saved evidence before reopening a draft.
 - `study-check` compares observed notebook identities against the current export. `study-code` builds a local audio lesson and quiz. `study-answer` records attributed answers and routes reviewed scores into CodeGlass.
 - `pilot-review` connects redacted field reports to a separate review ledger. LongMemEval tooling checks full retrieval receipts, comparison settings and separately measured belief weights.

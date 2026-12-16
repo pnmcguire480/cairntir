@@ -1,5 +1,9 @@
 # Cairntir
 
+**[Download Cairntir 2.0 Alpha 5](https://github.com/pnmcguire480/cairntir/releases/tag/alpha-2.0.0a5)** · [Windows kit](https://github.com/pnmcguire480/cairntir/releases/download/alpha-2.0.0a5/Cairntir-Alpha-5-Windows.zip)
+
+Extract the kit and open **START-HERE.html**. It contains the core wheel, Cairntir Workspace for Obsidian and the connector for an existing Flyposter + Agents installation. Personal NotebookLM delivery is off until you connect a private notebook for a project. [Installation and limits](ALPHA.md).
+
 **Try the v2 preview.** [Join the ten-person field test](https://github.com/pnmcguire480/cairntir/issues/198)
 or open the [connected workflow guide](docs/research/v2-workflows.html) in your downloaded checkout.
 Start with two short sessions in a disposable store. The preview also includes a
@@ -10,7 +14,7 @@ passes that question to Cairntir, [automatic Code Mode](docs/research/code-mode.
 checks recorded outcomes before sending evidence back. The usual server handles
 this without a mode switch. Ask to compare successes and failures for a broad search.
 
-> **1.14.1 carries the work toward 2.0:** [feature status and limits](ALPHA.md). Upgrading from 1.12 or earlier? Semantic search and saving stop until you run one reindex command; read the [upgrade guide](docs/embedding-artifacts.md) first. 2.0.0 is reserved for the finished roadmap.
+> **Upgrading an older store?** [feature status and limits](ALPHA.md). Upgrading from 1.12 or earlier? Semantic search and saving stop until you run one reindex command; read the [upgrade guide](docs/embedding-artifacts.md) first. 2.0.0 is reserved for the finished roadmap.
 
 Persistent, local-first memory for AI coding agents. Claude Code, Codex,
 Cursor, Qwen Code, and other MCP clients share one searchable project history.
@@ -23,12 +27,12 @@ Cairntir stores decisions, facts, unfinished work, and outcomes as verbatim
 *drawers* in a SQLite database you own. A budgeted handoff restores complete
 drawers across sessions; semantic and file-anchored recall find deeper evidence.
 
-Current release: **1.14.1**. See [feature status](ALPHA.md) and [changelog](CHANGELOG.md).
+GitHub preview **2.0.0a5** · Stable **1.14.2**. See [feature status](ALPHA.md) and [changelog](CHANGELOG.md).
 Published downloads are on
 [PyPI](https://pypi.org/project/cairntir/) and
 [GitHub Releases](https://github.com/pnmcguire480/cairntir/releases).
 
-## Install
+## Install the stable version
 
 ```bash
 pip install --upgrade cairntir
@@ -43,7 +47,7 @@ cairntir version
 cairntir doctor
 ```
 
-`pip install` selects 1.14.1, which includes the read-only diagnostics
+`pip install` selects the stable version, which includes the read-only diagnostics
 below. Older releases' doctor/status/version may still run registration and
 update callbacks, and status may open the store for writing.
 

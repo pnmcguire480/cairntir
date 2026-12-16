@@ -57,7 +57,7 @@ from cairntir.reason.ports import (
     MemoryGateway,
 )
 
-__version__ = "1.14.1"
+__version__ = "2.0.0a5"
 
 __all__ = [
     "BeliefStore",

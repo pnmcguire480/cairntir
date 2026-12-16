@@ -5,8 +5,8 @@ Patrick McGuire (@pnmcguire480). License: MIT. Python 3.11–3.13.
 
 ## Current state
 
-Source version: **1.14.1**, published on 2026-11-14 from tag `v1.14.1` at
-`f93ff728`; see the [release record](docs/release/v1.14.1.md). It carries the work toward 2.0 under a 1.x number. Read [ALPHA.md](ALPHA.md) before installing or claiming feature
+Source version: **2.0.0a5** for GitHub prerelease `alpha-2.0.0a5`.
+The stable line remains on PyPI. Read [ALPHA.md](ALPHA.md) before installing or claiming feature
 readiness; it defines the supported preview and every remaining release gate.
 Use a separate virtual environment, disposable store and pilot vault.
 
@@ -88,7 +88,28 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-12-15 (connected preview)
+## Last Session - 2026-12-16 (Alpha 5)
+
+The source, wheel, MCP server and Claude plugin now identify as 2.0.0a5.
+Workspace includes the optional Flyposter connector. Each project starts
+disconnected. Flyposter and the separate Djinn application are external.
+Use the GitHub-only alpha tag to keep the stable publication separate.
+See [setup and limits](ALPHA.md).
+
+## Previous Session - 2026-12-15 (connected preview)
+
+The study workflow now supports guarded drawer-ID edits with `study-curate`
+and personal inventory plans or explicitly enabled Enterprise requests with
+`study-sync`. See the [workflow guide](docs/research/v2-workflows.html#study).
+The local Flyposter + Agents adapter used `sync_personal` with an owner-only
+Google notebook and synthetic data. Four source files arrived. A second run
+added none. The Workspace command replaced Projects alone, and a fresh query
+returned the revised label, color and check count. The Obsidian host was
+simulated. The browser and Google notebook were live.
+The separate Djinn and Coding Brain pilot proved a failed repair, verified
+replacement, local candidate replay with fresh checks, and revocation by
+correction. The pilot uses the same Alpha 5 store. Only scoped verdicts
+reach the worker's review. No live Enterprise run or public release was made.
 
 Standard MCP recall can now apply Code Mode selection inside one wing before
 spending the response budget. See the [examples and limits](docs/research/code-mode.html#automatic).
