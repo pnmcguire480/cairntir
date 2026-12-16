@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from http.client import HTTPException, HTTPSConnection
 from pathlib import Path
 from typing import Any
@@ -173,7 +175,7 @@ def _save(path: Path, receipt: dict[str, Any]) -> None:
 
 
 def _apply(
-    store: DrawerStore,
+    open_store: Callable[[], AbstractContextManager[DrawerStore]],
     output: Path,
     manifest: dict[str, Any],
     plan: list[dict[str, Any]],
@@ -201,7 +203,10 @@ def _apply(
     def check_current() -> None:
         if read_study_sources(output)["manifest"] != manifest:
             raise StudyExportError("study export changed during sync")
-        check_live_selection(store, manifest)
+        # A read-only store is a snapshot. Reopen it after network calls so
+        # a concurrent correction blocks subsequent transfers and retirement.
+        with open_store() as store:
+            check_live_selection(store, manifest)
 
     check_current()
     statuses = _inventory(resource, owned, retiring)
@@ -280,7 +285,7 @@ def sync_notebook(
     observed: list[dict[str, Any]] | None = None,
     enterprise: str | None = None,
     apply: bool = False,
-    store: DrawerStore | None = None,
+    open_store: Callable[[], AbstractContextManager[DrawerStore]] | None = None,
 ) -> dict[str, Any]:
     """Stage current sources, with optional inventory comparison or explicit cloud sync."""
     output = output.absolute()
@@ -293,7 +298,7 @@ def sync_notebook(
         or enterprise != manifest["notebook_key"]
     ):
         raise StudyExportError("Enterprise resource must match the export's notebook key")
-    if apply and (enterprise is None or store is None):
+    if apply and (enterprise is None or open_store is None):
         raise StudyExportError("apply requires an Enterprise notebook and a live store")
     sources = manifest["sources"]
     actual = _observations(sources, observed) if observed is not None else {}
@@ -328,7 +333,7 @@ def sync_notebook(
             staged["notebooklm"] = matched
         else:
             staged["notebooklm"] = {"status": "changes_needed", "basis": "supplied_inventory"}
-    if apply and store is not None:
+    if apply and open_store is not None:
         ledger = output.with_name(f".{output.name}.notebook-sync.json")
         lock = ledger.with_suffix(".lock")
         _safe(ledger, missing=True)
@@ -336,7 +341,7 @@ def sync_notebook(
         with _file_lock(lock, create=True) as acquired:
             if not acquired:
                 raise StudyExportError("another notebook sync is running")
-            result = _apply(store, output, manifest, staged["plan"], ledger)
+            result = _apply(open_store, output, manifest, staged["plan"], ledger)
         staged["notebooklm"] = result
         for row in staged["plan"]:
             row["action"] = "created" if row["name"] in result["created"] else "kept"

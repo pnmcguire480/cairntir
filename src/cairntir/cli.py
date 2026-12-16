@@ -2552,10 +2552,13 @@ def study_sync(
             return sync_notebook(output, destination, enterprise=enterprise)
         if enterprise is None:
             raise ValueError("--apply requires --enterprise")
-        with _open_store(read_only=True) as store:
-            return sync_notebook(
-                output, destination, enterprise=enterprise, store=store, apply=True
-            )
+        return sync_notebook(
+            output,
+            destination,
+            enterprise=enterprise,
+            open_store=lambda: _open_store(read_only=True),
+            apply=True,
+        )
 
     _workflow_result(run)
 

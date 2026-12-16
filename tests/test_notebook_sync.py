@@ -15,6 +15,7 @@ from tests.unit import test_study_delivery as delivery
 from typer.testing import CliRunner
 
 from cairntir import cli, notebook_sync, study
+from cairntir.memory.embeddings import HashEmbeddingProvider
 from cairntir.memory.taxonomy import Drawer
 from cairntir.obsidian_bridge import apply_correction
 from cairntir.provenance import WriteProvenance
@@ -122,7 +123,11 @@ def _cli(case, *extra, success=True):
 
 def _sync(case):
     return notebook_sync.sync_notebook(
-        case.output, case.dest, enterprise=RESOURCE, store=case.owner, apply=True
+        case.output,
+        case.dest,
+        enterprise=RESOURCE,
+        open_store=lambda: nullcontext(case.owner),
+        apply=True,
     )
 
 
@@ -225,6 +230,30 @@ def test_no_implicit_upload_or_target_switch_even_with_an_access_token(case, goo
     with pytest.raises(StudyExportError, match="access token"):
         _sync(case)
     assert not google.calls
+
+
+@pytest.mark.parametrize("before_retirement", [False, True])
+def test_cli_checks_a_fresh_snapshot_after_network_io(case, google, monkeypatch, before_retirement):
+    monkeypatch.setattr(cli, "db_path", lambda *, create: case.output.parent / "memory.db")
+    monkeypatch.setattr(cli, "production_embedding_provider", lambda: HashEmbeddingProvider(32))
+    if before_retirement:
+        _sync(case)
+        delivery.supersede(case, "patterns", case.selection)
+        delivery.export(case)
+    start = len(google.calls)
+    previous = set(google.sources)
+    response = google.getresponse
+
+    def correct_during_request():
+        if len(google.calls) - start == (3 if before_retirement else 1):
+            delivery.supersede(case, "projects", case.selection)
+        return response()
+
+    monkeypatch.setattr(google, "getresponse", correct_during_request)
+    error = _cli(case, "--enterprise", RESOURCE, "--apply", success=False)
+    assert "not current" in error
+    assert not google.deleted and previous <= google.sources.keys()
+    assert google.calls[start:] == (["", "/sources:batchCreate", ""] if before_retirement else [""])
 
 
 def test_transport_uses_live_evidence_and_resumes_partial_create(case, google, monkeypatch):
