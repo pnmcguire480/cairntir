@@ -1,9 +1,9 @@
 {
   "id": "cairntir-workspace",
   "name": "Cairntir Workspace",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "1.13.7",
-  "description": "Refresh a Cairntir memory workspace and submit corrections while preserving history.",
+  "description": "Review Cairntir memories, record corrections and questions, and sync selected study sources to a private NotebookLM notebook.",
   "author": "Cairntir contributors",
   "isDesktopOnly": true
 }

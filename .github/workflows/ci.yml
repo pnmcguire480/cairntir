@@ -309,6 +309,9 @@ jobs:
         run: uv build
       - name: Cache production embedding model for installed verification
         run: uv run python -c "from cairntir.memory.embeddings import production_embedding_provider; production_embedding_provider().embed(['package verification'])"
+      - name: Check Workspace curation and recovery with an isolated store
+        if: runner.os == 'Windows'
+        run: node --test tests/obsidian_study.cjs
       - name: Verify installed wheel through CLI and MCP
         shell: bash
         run: uv run python scripts/verify_package.py --wheel dist/*.whl --output .cairntir/package-proof

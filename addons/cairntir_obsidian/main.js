@@ -275,6 +275,460 @@ class CorrectionModal extends Modal {
     }
 }
 
+// Study files stay local unless the owner connects a dedicated notebook for this project.
+function installCuration(plugin) {
+    const key = "lessons", category = "projects";
+    const hash = /^[a-f0-9]{64}$/;
+    const categories = ["projects", "patterns", "rules", "walkthroughs"];
+    const busy = () => plugin.activeModal || plugin.syncing || plugin.unloaded;
+
+    function ensure(ok) {
+        if (!ok) throw new Error("Study selection changed or unavailable.");
+    }
+
+    function folders(config) {
+        const path = require("path");
+        ensure(!plugin.unloaded && JSON.stringify(plugin.configuration()) === JSON.stringify(config));
+        ensure(path.isAbsolute(config.cairntirHome) && path.isAbsolute(config.pythonExecutable));
+        ensure(/^[a-z0-9][a-z0-9._-]{0,62}[a-z0-9]$/.test(config.wing) &&
+            !/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i.test(config.wing));
+        const root = path.join(config.cairntirHome, "notebooks", config.wing);
+        return { study: path.join(root, "study"), uploads: path.join(root, "uploads") };
+    }
+
+    function read(file, limit = 1024 * 1024) {
+        const fs = require("fs"), path = require("path");
+        const stat = fs.lstatSync(file);
+        ensure(stat.isFile() && stat.size <= limit && !path.relative(file, fs.realpathSync(file)));
+        return fs.readFileSync(file);
+    }
+
+    function snapshot(config) {
+        const fs = require("fs"), path = require("path");
+        const { study, uploads } = folders(config);
+        const pointer = path.join(study, "CURRENT.json");
+        if (!fs.existsSync(pointer)) {
+            ensure(!fs.existsSync(study) || !fs.readdirSync(study).length);
+            return { study, uploads, generation: null, sources: [] };
+        }
+        const { schema, generation } = JSON.parse(read(pointer, 1024));
+        ensure(schema === "cairntir.study-current.v1" && typeof generation === "string" && hash.test(generation));
+        const raw = read(path.join(study, "generations", generation, "manifest.json"));
+        ensure(createHash("sha256").update(raw).digest("hex") === generation);
+        const manifest = JSON.parse(raw);
+        ensure(manifest.schema === "cairntir.study-sources.v1" &&
+            manifest.wing === config.wing && manifest.notebook_key === key &&
+            Array.isArray(manifest.sources) && manifest.sources.length === categories.length);
+        for (const name of categories) {
+            const source = manifest.sources.find(s => s.category === name);
+            ensure(source && hash.test(source.revision) && Array.isArray(source.selected) && Array.isArray(source.cited));
+        }
+        return { study, uploads, generation, sources: manifest.sources };
+    }
+
+    function checkFiles(state) {
+        const fs = require("fs"), path = require("path");
+        ensure(state.generation && !path.relative(state.uploads, fs.realpathSync(state.uploads)));
+        for (const row of state.sources) {
+            const name = row.category + "-" + row.revision.slice(0, 12) + ".md";
+            const raw = read(path.join(state.uploads, name), 8 * 1024 * 1024);
+            ensure(createHash("sha256").update(raw).digest("hex") === row.revision);
+        }
+        ensure(fs.readdirSync(state.uploads).length === categories.length + 1);
+        read(path.join(state.uploads, "DELIVERED.json"));
+    }
+
+    function execute(config, args, timeout) {
+        folders(config);
+        const env = { ...process.env, CAIRNTIR_HOME: config.cairntirHome,
+            CAIRNTIR_DISABLE_AUTOREGISTER: "1", CAIRNTIR_DISABLE_UPDATE_CHECK: "1",
+            PYTHONUTF8: "1" };
+        for (const key of Object.keys(env)) {
+            if (key.toUpperCase() === "CAIRNTIR_NOTEBOOKLM_TOKEN") delete env[key];
+        }
+        return new Promise((resolve, reject) => {
+            plugin.syncProcess = execFile(config.pythonExecutable, args,
+                { env, windowsHide: true, timeout, maxBuffer: 4 * 1024 * 1024, shell: false },
+                (error, stdout) => {
+                    plugin.syncProcess = null;
+                    try {
+                        ensure(!error);
+                        resolve(JSON.parse(stdout));
+                    } catch {
+                        reject(new Error("Unconfirmed local study operation."));
+                    }
+                });
+        });
+    }
+
+    async function cli(config, args) {
+        const receipt = await execute(config,
+            ["-I", "-B", "-X", "utf8", "-m", "cairntir", ...args], 120000);
+        ensure(receipt.notebooklm?.status === "UNVERIFIED");
+        return receipt;
+    }
+
+    async function active(config, action) {
+        const note = plugin.app.workspace.getActiveFile()?.path;
+        const entry = await plugin.readEntry(note, config, action);
+        ensure(plugin.configuration().wing === config.wing && entry.wing === config.wing &&
+            (action === "remove" || entry.current === true) &&
+            note === plugin.app.workspace.getActiveFile()?.path && note === entry.note &&
+            note === "cairntir-sync/memory/drawer-" + entry.drawer_id + ".md");
+        return entry;
+    }
+
+    // Only explicit selections must be current. A citation may preserve corrected history.
+    async function obsolete(config, state) {
+        const manifest = await plugin.readQuestionWorkspace(config);
+        ensure(state.generation === snapshot(config).generation);
+        const byIdentity = new Map();
+        for (const row of manifest.drawers) {
+            ensure(!byIdentity.has(row.source_identity));
+            byIdentity.set(row.source_identity, row);
+        }
+        const stale = [];
+        for (const source of state.sources) {
+            for (const identity of source.selected) {
+                const row = byIdentity.get(identity);
+                ensure(typeof identity === "string" && UUID.test(identity) && row?.wing === config.wing &&
+                    Number.isSafeInteger(row.drawer_id) && row.drawer_id > 0 && typeof row.current === "boolean" &&
+                    row.note === "cairntir-sync/memory/drawer-" + row.drawer_id + ".md" &&
+                    typeof row.content === "string" &&
+                    createHash("sha256").update(row.content, "utf8").digest("hex") === row.content_sha256);
+                if (!row.current) stale.push({ category: source.category, id: row.drawer_id, identity });
+            }
+        }
+        return stale;
+    }
+
+    function staleNotice(stale) {
+        const item = stale.find(row => row.category !== category) || stale[0];
+        new Notice("Study selection #" + item.id + " is superseded. " + (item.category === category ?
+            "Open that memory and run Remove selected memory from local NotebookLM study." :
+            "Remove it from " + item.category + " with Cairntir study-curate."));
+    }
+
+    function notebookURL(value) {
+        const match = /^https:\/\/(notebook(?:lm)?\.google\.com)\/notebook\/([a-fA-F0-9-]+)\/?(?:\?addSource=true)?$/.exec(value.trim());
+        if (!match || !UUID.test(match[2].toLowerCase())) return null;
+        const id = match[2].toLowerCase();
+        return { id, url: "https://" + match[1] + "/notebook/" + id };
+    }
+
+    function fly(config, action, args = []) {
+        const path = require("path");
+        const { configDir, adapter } = plugin.app.vault;
+        ensure(configDir && !path.isAbsolute(configDir) && !configDir.split(/[\\/]/).includes("..") &&
+            plugin.manifest.id === "cairntir-workspace");
+        const helper = path.join(adapter.getBasePath(), configDir, "plugins", plugin.manifest.id, "fly_sync", "sync.py");
+        return execute(config,
+            ["-I", "-B", "-X", "utf8", helper, action, "--wing", config.wing, ...args],
+            action === "status" ? 15000 : 720000);
+    }
+
+    async function destination(config) {
+        const result = await fly(config, "status");
+        if (result.status === "disconnected") return null;
+        ensure(result.status === "connected" && typeof result.notebook_id === "string" && UUID.test(result.notebook_id));
+        return result.notebook_id;
+    }
+
+    const retry = "NotebookLM sync unconfirmed. Check CAIRNTIR_FLYPOSTER_HOME, Flyposter sign-in and owner-only access, then use Sync personal NotebookLM now.";
+    const warning = "Flyposter sends four Markdown files, including cited history, to the signed-in Google account. " +
+        "Updated revisions replace earlier sources managed by Cairntir.";
+    async function deliver(config, state, id, connection) {
+        const modal = plugin.activeModal;
+        const expected = connection ? null : id;
+        ensure(await destination(config) === expected);
+        const stale = await obsolete(config, state);
+        if (stale.length) return staleNotice(stale);
+        checkFiles(state);
+        ensure(plugin.activeModal === modal && (!connection || modal === connection.modal));
+        const args = ["--generation", state.generation];
+        if (connection) args.push("--notebook", connection.url);
+        else args.push("--expected-notebook", id);
+        new Notice("Syncing four study files through Flyposter • " + config.wing);
+        const receipt = await fly(config, connection ? "connect" : "sync", args);
+        ensure(receipt.status === "matched" && receipt.notebook_id === id &&
+            receipt.generation === state.generation && snapshot(config).generation === state.generation);
+        new Notice("NotebookLM matched all four study files • " + config.wing);
+    }
+
+    class NotebookReview extends Modal {
+        constructor(config, state) {
+            super(plugin.app);
+            this.config = config;
+            this.state = state;
+            this.url = "";
+        }
+
+        onOpen() {
+            const count = field => new Set(this.state.sources.flatMap(row => row[field])).size;
+            this.titleEl.setText("Connect personal NotebookLM • " + this.config.wing);
+            new Setting(this.contentEl).setName("Dedicated private notebook")
+                .setDesc("Paste the URL of an empty private notebook for this project. Check the active Google account in Flyposter first.")
+                .addText(field => {
+                    this.input = field;
+                    field.setValue(this.url).onChange(value => { this.url = value; });
+                });
+            new Setting(this.contentEl).setName("Flyposter + Agents on Windows")
+                .setDesc("Set CAIRNTIR_FLYPOSTER_HOME to your trusted Flyposter folder and restart Obsidian after changing it.");
+            new Setting(this.contentEl).setName("Sync now and after every approved study change")
+                .setDesc(warning + " This includes Projects, Patterns, Rules and Walkthroughs.");
+            new Setting(this.contentEl).setName("Selected memories · " + count("selected") + "   Cited memories · " + count("cited"))
+                .setDesc("Use Disconnect personal NotebookLM to stop automatic sync. Existing Google copies remain in the notebook.");
+            new Setting(this.contentEl)
+                .addButton(button => button.setButtonText("Cancel").onClick(() => this.close()))
+                .addButton(button => {
+                    this.confirm = button;
+                    button.setButtonText("Connect and sync four files").setCta().onClick(() => this.submit());
+                });
+        }
+
+        async submit() {
+            if (plugin.activeModal !== this || plugin.syncing || plugin.unloaded) return;
+            const target = notebookURL(this.url);
+            if (!target) return new Notice("Paste the full notebook.google.com or notebooklm.google.com notebook URL without extra parameters.");
+            plugin.syncing = true;
+            this.confirm.setDisabled(true);
+            this.input.setDisabled(true);
+            try {
+                await deliver(this.config, this.state, target.id, { url: target.url, modal: this });
+            } catch {
+                try {
+                    const bound = await destination(this.config);
+                    if (!bound) {
+                        new Notice("No notebook connected. Check Flyposter sign-in and the private notebook URL, then connect again.");
+                    } else if (bound === target.id) {
+                        new Notice("Automatic sync is connected. " + retry + " Use Disconnect personal NotebookLM to stop it.", 12000);
+                    } else {
+                        new Notice("Another notebook is connected. Check the project before syncing.");
+                    }
+                } catch {
+                    new Notice("Connection status unknown. Check the notebook and disconnect before selecting more memories.", 12000);
+                }
+            } finally {
+                plugin.syncing = false;
+                if (plugin.activeModal === this) this.close();
+            }
+        }
+
+        onClose() {
+            this.contentEl.empty();
+            if (plugin.activeModal === this) plugin.activeModal = null;
+        }
+    }
+
+    async function notebook(action) {
+        if (busy()) return new Notice("Finish the current workspace action first.");
+        plugin.syncing = true;
+        try {
+            const config = plugin.configuration();
+            const id = await destination(config);
+            if (action === "connect") {
+                if (id) return new Notice("A notebook is already connected. Sync now or disconnect it before changing notebooks.");
+                const state = snapshot(config);
+                if (!state.sources.some(source => source.selected.length)) {
+                    return new Notice("Add a memory to local study before connecting NotebookLM.");
+                }
+                const stale = await obsolete(config, state);
+                if (stale.length) return staleNotice(stale);
+                checkFiles(state);
+                if (plugin.activeModal) return;
+                plugin.activeModal = new NotebookReview(config, state);
+                plugin.activeModal.open();
+            } else if (!id) {
+                new Notice("No notebook connected. Use Connect and sync personal NotebookLM via Flyposter first.");
+            } else if (action === "disconnect") {
+                const result = await fly(config, "disconnect", ["--expected-notebook", id]);
+                ensure(result.status === "disconnected");
+                new Notice("Automatic sync stopped • " + config.wing + ". Existing Google copies are unchanged.");
+            } else {
+                await deliver(config, snapshot(config), id);
+            }
+        } catch {
+            new Notice(action === "sync" ? retry : action === "disconnect" ?
+                "Could not confirm disconnect. Verify the connection before your next study change." :
+                "Check the local study files and install the complete Workspace plugin including fly_sync, then reconnect.");
+        } finally {
+            plugin.syncing = false;
+        }
+    }
+
+    class StudyReview extends Modal {
+        constructor(config, entry, action, state, others, target) {
+            super(plugin.app);
+            Object.assign(this, { config, entry, action, state, others, target });
+        }
+
+        onOpen() {
+            const add = this.action === "add";
+            const count = this.state.sources.reduce((sum, source) => sum + source.selected.length, 0);
+            const scope = this.target ? "study and sync" : "local study";
+            this.titleEl.setText((add ? "Add to " : "Remove from ") + scope + " • " + this.config.wing);
+            new Setting(this.contentEl).setName("Memory #" + this.entry.drawer_id + " · Projects")
+                .setDesc((add ? "Include the recorded memory in" : "Remove this selection from") +
+                    " the Lessons collection. Your Obsidian annotations stay in the vault. " +
+                    "Current selection size across all categories is " + count + ".");
+            if (this.others.length) {
+                new Setting(this.contentEl).setName("Also remove superseded selections from Projects")
+                    .setDesc(this.others.map(row => "#" + row.id).join(", ") +
+                        ". These memories have corrections. They stay in Cairntir history.");
+            }
+            new Setting(this.contentEl).setName("Personal NotebookLM folder")
+                .setDesc("This rebuilds four local Markdown files. Selected memories can include cited history. " +
+                    "Removing a selection preserves earlier versions and any citations in other sources. " +
+                    (this.target ? warning : "Nothing is uploaded or removed from Google."));
+            if (this.target) {
+                new Setting(this.contentEl).setName("Automatic sync to NotebookLM").setDesc("Connected notebook · " + this.target);
+            } else if (this.target === undefined) {
+                new Setting(this.contentEl).setName("Connection unavailable")
+                    .setDesc("This edit stays local until a later sync. Use Sync personal NotebookLM now to retry.");
+            }
+            new Setting(this.contentEl).setName("Local study files").setDesc(this.state.uploads);
+            new Setting(this.contentEl)
+                .addButton(button => button.setButtonText("Cancel").onClick(() => this.close()))
+                .addButton(button => {
+                    this.confirm = button;
+                    const remove = this.others.length ? "Remove " + (1 + this.others.length) : "Remove";
+                    button.setButtonText((add ? "Add" : remove) + (this.target ? " and sync" : " locally"))
+                        .setCta().onClick(() => this.submit());
+                });
+        }
+
+        async publish() {
+            const { config, entry, action, state } = this;
+            const args = ["study-curate", action, String(entry.drawer_id), "--category", category,
+                "--wing", config.wing, "--notebook-key", key, "--output", state.study,
+                "--source-identity", entry.source_identity, "--source-sha256", entry.content_sha256];
+            if (state.generation) args.push("--expected-generation", state.generation);
+            if (action === "remove") {
+                for (const other of this.others) args.push("--also-remove", other.identity);
+            }
+            const receipt = await cli(config, args);
+            const saved = snapshot(config);
+            ensure(receipt.schema === "cairntir.study-export-receipt.v1" &&
+                ["PUBLISHED", "UNCHANGED"].includes(receipt.status) &&
+                saved.generation && saved.generation === receipt.generation);
+            const selected = saved.sources.find(row => row.category === category).selected;
+            ensure(selected.includes(entry.source_identity) === (action === "add") &&
+                this.others.every(row => !selected.includes(row.identity)));
+            return saved;
+        }
+
+        async submit() {
+            if (plugin.activeModal !== this || plugin.syncing || plugin.unloaded) return;
+            plugin.syncing = true;
+            this.confirm.setDisabled(true);
+            const { config, entry, state } = this;
+            let staging = false;
+            try {
+                if (!this.saved) {
+                    const stale = await obsolete(config, state);
+                    const others = stale.filter(row => row.identity !== entry.source_identity);
+                    ensure(JSON.stringify(others) === JSON.stringify(this.others));
+                }
+                const current = await active(config, this.action);
+                ensure(plugin.activeModal === this && current.drawer_id === entry.drawer_id &&
+                    current.source_identity === entry.source_identity && current.content_sha256 === entry.content_sha256 &&
+                    snapshot(config).generation === (this.saved || state).generation);
+                // A committed removal cannot be submitted twice. Retry just the staging step.
+                if (!this.saved) this.saved = await this.publish();
+                staging = true;
+                const result = await cli(config, ["study-sync", "--output", state.study, "--destination", state.uploads]);
+                ensure(result.schema === "cairntir.study-sync.v1" && result.wing === config.wing &&
+                    result.notebook_key === key && result.generation === this.saved.generation &&
+                    result.generation === snapshot(config).generation && !require("path").relative(state.uploads, result.destination));
+                checkFiles(this.saved);
+                staging = false;
+                if (this.target && plugin.activeModal === this) {
+                    try {
+                        await deliver(config, this.saved, this.target);
+                    } catch {
+                        new Notice("Saved locally. " + retry);
+                    }
+                } else {
+                    new Notice("Local study updated • " + config.wing + ". Use Open local NotebookLM folder to review. No upload.");
+                }
+            } catch {
+                new Notice(staging ? "Selection saved. Local files unconfirmed. Retry before sharing." :
+                    "Study selection unconfirmed. Refresh the project and reopen the current memory.");
+            } finally {
+                plugin.syncing = false;
+                if (plugin.activeModal === this) {
+                    if (staging) this.confirm.setButtonText("Retry local files").setDisabled(false);
+                    else this.close();
+                }
+            }
+        }
+
+        onClose() {
+            this.contentEl.empty();
+            if (plugin.activeModal === this) plugin.activeModal = null;
+        }
+    }
+
+    async function review(action) {
+        if (busy()) return new Notice("Finish the current workspace action first.");
+        try {
+            const config = plugin.configuration();
+            const entry = await active(config, action);
+            const state = snapshot(config);
+            if (busy()) return;
+            if (action === "remove" && !state.sources.some(row =>
+                row.category === category && row.selected.includes(entry.source_identity))) {
+                return new Notice("This memory is not selected in Projects.");
+            }
+            const stale = await obsolete(config, state);
+            if (busy() || plugin.app.workspace.getActiveFile()?.path !== entry.note) return;
+            if (stale.length && (action !== "remove" || stale.some(row => row.category !== category))) {
+                return staleNotice(stale);
+            }
+            const others = stale.filter(row => row.identity !== entry.source_identity);
+            let target;
+            plugin.syncing = true;
+            try {
+                target = await destination(config);
+            } catch {
+                target = undefined;
+            } finally {
+                plugin.syncing = false;
+            }
+            if (busy() || plugin.app.workspace.getActiveFile()?.path !== entry.note) return;
+            plugin.activeModal = new StudyReview(config, entry, action, state, others, target);
+            plugin.activeModal.open();
+        } catch {
+            new Notice("Open a current memory in the selected project and check the local study folder.");
+        }
+    }
+
+    plugin.addCommand({ id: "study-connect", name: "Connect and sync personal NotebookLM via Flyposter",
+        callback: () => notebook("connect") });
+    plugin.addCommand({ id: "study-sync", name: "Sync personal NotebookLM now via Flyposter",
+        callback: () => notebook("sync") });
+    plugin.addCommand({ id: "study-disconnect", name: "Disconnect personal NotebookLM",
+        callback: () => notebook("disconnect") });
+    plugin.addCommand({ id: "study-add", name: "Add current memory to local NotebookLM study",
+        callback: () => review("add") });
+    plugin.addCommand({ id: "study-remove", name: "Remove selected memory from local NotebookLM study",
+        callback: () => review("remove") });
+    plugin.addCommand({ id: "study-open", name: "Open local NotebookLM folder", callback: async () => {
+        if (busy()) return new Notice("Finish the current workspace action first.");
+        try {
+            const config = plugin.configuration();
+            const state = snapshot(config);
+            const stale = await obsolete(config, state);
+            if (busy()) return;
+            if (stale.length) return staleNotice(stale);
+            checkFiles(state);
+            ensure(await require("electron").shell.openPath(state.uploads) === "");
+        } catch {
+            new Notice("Study files or selected memories are unavailable. Refresh the workspace and check the selection.");
+        }
+    } });
+}
+
 class CairntirSettings extends PluginSettingTab {
     constructor(app, plugin) {
         super(app, plugin);
@@ -308,6 +762,7 @@ module.exports = class CairntirWorkspace extends Plugin {
         this.settings = { ...DEFAULTS, ...await this.loadData() };
         this.syncing = false;
         this.activeModal = null;
+        this.unloaded = false;
         this.addSettingTab(new CairntirSettings(this.app, this));
         this.addCommand({
             id: "refresh-workspace",
@@ -322,6 +777,7 @@ module.exports = class CairntirWorkspace extends Plugin {
         this.addCommand({ id: "open-question", name: "Open question", callback: () => this.proposeQuestion("open") });
         this.addCommand({ id: "resolve-question", name: "Resolve question", callback: () => this.proposeQuestion("resolve") });
         this.addCommand({ id: "show-question-register", name: "Show question register", callback: () => this.showQuestionRegister() });
+        installCuration(this);
     }
 
     async readQuestionWorkspace(config) {
@@ -458,7 +914,7 @@ module.exports = class CairntirWorkspace extends Plugin {
         }
     }
 
-    async readEntry(note, config) {
+    async readEntry(note, config, action = "correct") {
         let manifest;
         try {
             manifest = JSON.parse(await this.app.vault.adapter.read(WORKSPACE));
@@ -471,7 +927,9 @@ module.exports = class CairntirWorkspace extends Plugin {
         }
         const matches = manifest.drawers.filter((entry) => entry && entry.note === note);
         const entry = matches.length === 1 ? matches[0] : null;
-        if (!entry || entry.current !== true || entry.editable !== true ||
+        // Removing a selection preserves the earlier memory, even after correction.
+        if (!entry || (entry.current !== true && !(action === "remove" && entry.current === false)) ||
+            (action === "correct" && entry.editable !== true) ||
             entry.wing !== config.wing || !Number.isSafeInteger(entry.drawer_id) || entry.drawer_id <= 0 ||
             typeof entry.source_identity !== "string" || !UUID.test(entry.source_identity) ||
             typeof entry.content !== "string" || typeof entry.content_sha256 !== "string" ||
@@ -518,6 +976,7 @@ module.exports = class CairntirWorkspace extends Plugin {
     }
 
     onunload() {
+        this.unloaded = true;
         if (this.activeModal) this.activeModal.close();
         if (this.syncProcess) this.syncProcess.kill();
     }
