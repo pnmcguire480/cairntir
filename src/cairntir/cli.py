@@ -422,6 +422,7 @@ def _root(ctx: typer.Context) -> None:
             "calibration",
             "export",
             "study-export",
+            "study-curate",
             "study-deliver",
             "import",
         }:
@@ -441,8 +442,10 @@ def _root(ctx: typer.Context) -> None:
         "dream",
         "practice-review",
         "study-export",
+        "study-curate",
         "study-deliver",
         "study-check",
+        "study-sync",
         "study-code",
         "study-answer",
         "pilot-review",
@@ -2402,6 +2405,55 @@ def study_export(
     typer.echo(json.dumps(receipt, ensure_ascii=False))
 
 
+@app.command("study-curate")
+def study_curate(
+    action: Annotated[str, typer.Argument(help="add or remove")],
+    drawer_id: Annotated[int, typer.Argument(help="Local drawer number.")],
+    category: Annotated[
+        str, typer.Option("--category", help="patterns, rules, walkthroughs or projects.")
+    ],
+    wing: Annotated[str, typer.Option("--wing")],
+    notebook_key: Annotated[str, typer.Option("--notebook-key")],
+    output: Annotated[Path, typer.Option("--output")],
+    expected_generation: Annotated[
+        str | None,
+        typer.Option("--expected-generation", help="Required after creation, from CURRENT.json."),
+    ] = None,
+    source_identity: Annotated[
+        str | None, typer.Option("--source-identity", help="Require this portable drawer UUID.")
+    ] = None,
+    source_sha256: Annotated[
+        str | None, typer.Option("--source-sha256", help="Require this SHA-256 of the drawer text.")
+    ] = None,
+    also_remove: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--also-remove", help="Repeat for each additional superseded UUID in this category."
+        ),
+    ] = None,
+) -> None:
+    """Edit selected drawers in a local study export without contacting NotebookLM."""
+    from cairntir.study import curate_study_source
+
+    def run() -> dict[str, Any]:
+        with _open_store(read_only=True) as store:
+            return curate_study_source(
+                store,
+                action=action,
+                drawer_id=drawer_id,
+                category=category,
+                wing=wing,
+                notebook_key=notebook_key,
+                output=output,
+                expected_generation=expected_generation,
+                source_identity=source_identity,
+                source_sha256=source_sha256,
+                also_remove=also_remove,
+            )
+
+    _workflow_result(run)
+
+
 @app.command("study-deliver")
 def study_deliver(
     output: Annotated[Path, typer.Option("--output", help="The study-export output folder.")],
@@ -2466,6 +2518,46 @@ def study_check(
     from cairntir.study import reconcile_notebook
 
     _workflow_result(lambda: reconcile_notebook(output, _input_json(observed)))
+
+
+@app.command("study-sync")
+def study_sync(
+    output: Annotated[Path, typer.Option("--output", help="Current study-export directory.")],
+    destination: Annotated[Path, typer.Option("--destination", help="Dedicated staging folder.")],
+    observed: Annotated[
+        Path | None, typer.Option("--observed", help="Personal notebook inventory as JSON.")
+    ] = None,
+    enterprise: Annotated[
+        str | None,
+        typer.Option("--enterprise", help="Google notebook resource matching --notebook-key."),
+    ] = None,
+    apply: Annotated[
+        bool,
+        typer.Option(
+            "--apply",
+            help="Sync managed Enterprise sources using CAIRNTIR_NOTEBOOKLM_TOKEN.",
+        ),
+    ] = False,
+) -> None:
+    """Stage curated sources offline. Only --enterprise with --apply contacts Google."""
+    from cairntir.notebook_sync import sync_notebook
+
+    def run() -> dict[str, Any]:
+        if observed is not None:
+            inventory = _input_json(observed)
+            if not isinstance(inventory, list) or enterprise is not None or apply:
+                raise ValueError("--observed requires a personal notebook inventory list")
+            return sync_notebook(output, destination, observed=inventory)
+        if not apply:
+            return sync_notebook(output, destination, enterprise=enterprise)
+        if enterprise is None:
+            raise ValueError("--apply requires --enterprise")
+        with _open_store(read_only=True) as store:
+            return sync_notebook(
+                output, destination, enterprise=enterprise, store=store, apply=True
+            )
+
+    _workflow_result(run)
 
 
 @app.command("study-code")
