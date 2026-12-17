@@ -1,0 +1,67 @@
+name: agnosticBOX fixed wheel
+
+on:
+  push:
+    branches: [codex/alpha5-readiness]
+
+permissions:
+  contents: read
+
+env:
+  WHEEL_SHA256: 4a6eee9d355b674c0e1fbc43ea3775d15009fb7420668d017ee973ec35b1965f
+  UV_PYTHON: "3.12"
+  CAIRNTIR_DISABLE_UPDATE_CHECK: "1"
+  CAIRNTIR_DISABLE_AUTOREGISTER: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+      - run: uv python install 3.12
+      - run: uv build --wheel --out-dir wheel
+      - name: Require identical bytes to the Windows-tested build
+        run: echo "$WHEEL_SHA256  wheel/cairntir-2.0.0a5-py3-none-any.whl" | sha256sum -c -
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: fixed-wheel
+          path: wheel/*.whl
+          retention-days: 3
+          if-no-files-found: error
+
+  pilot:
+    name: agnosticBOX (${{ matrix.os }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+      - run: uv python install 3.12
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: fixed-wheel
+          path: wheel
+      - name: Install the pinned build and restart MCP for every synthetic journey
+        run: uv run --no-project --python 3.12 python -I -B .github/agnosticbox/run.py
+      - name: Score the recorded replies and final row counts
+        run: node .github/agnosticbox/score.cjs
+      - name: Retain only synthetic test records
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: agnosticbox-${{ matrix.os }}
+          path: evidence/*.json
+          if-no-files-found: error
+          retention-days: 14

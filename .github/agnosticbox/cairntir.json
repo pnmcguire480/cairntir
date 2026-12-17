@@ -1,0 +1,98 @@
+[
+  {
+    "id": "archive",
+    "role": "Researcher",
+    "action": "Restore a quotation exactly, including punctuation and line breaks.",
+    "expected": "The note must survive a restart with the same text and hash.",
+    "suggestion": "Offer a copy button that includes the source ID and hash.",
+    "original": "Field note 17 — Reykjavík\n“Blue glass” weighs 42 g.  Δ = 0.3 g.",
+    "query": "What did field note 17 say about glass?"
+  },
+  {
+    "id": "database",
+    "role": "Developer",
+    "action": "Replace SQLite with PostgreSQL for the lighthouse log.",
+    "expected": "Current recall must identify PostgreSQL. The SQLite record must still be readable as history.",
+    "suggestion": "Show the previous decision alongside the reason for the change.",
+    "original": "Decision: the lighthouse keeper log is stored in a SQLite database.",
+    "query": "What is the current lighthouse database decision?",
+    "update": "Decision: the lighthouse keeper log now uses a PostgreSQL database."
+  },
+  {
+    "id": "revision",
+    "role": "Editor",
+    "action": "Change a character’s name and retry the correction after a lost reply.",
+    "expected": "A retry must reuse the correction. The latest name must be retrievable.",
+    "suggestion": "Display the saved revision number on retries.",
+    "original": "The protagonist of Sea Glass is called Tessa.",
+    "query": "What is the current name of the protagonist of Sea Glass?",
+    "update": "The protagonist of Sea Glass is now called Inez."
+  },
+  {
+    "id": "projects",
+    "role": "Consultant",
+    "action": "Keep two clients’ launch dates in distinct projects.",
+    "expected": "Scoped recall must return only Cedar’s revised date and keep the Birch canary out.",
+    "suggestion": "Keep the active project name visible when asking for a date.",
+    "original": "Cedar launch date is 8 April.",
+    "query": "What is the current Cedar launch date?",
+    "update": "Cedar launch date is now 13 April."
+  },
+  {
+    "id": "forecast",
+    "role": "Planner",
+    "action": "Settle a ferry forecast that proved wrong.",
+    "expected": "Calibration must show one failure and no wins, with the observation and original forecast retained.",
+    "suggestion": "Link each score directly to its observation.",
+    "original": "The ferry should dock within 20 minutes.",
+    "query": "How long did the ferry take?",
+    "update": "The ferry docked after 25 minutes."
+  },
+  {
+    "id": "retry",
+    "role": "Build engineer",
+    "action": "Send the same build result twice after a timeout.",
+    "expected": "One successful prediction must count once and have only one observation.",
+    "suggestion": "Say explicitly when a result has already been recorded.",
+    "original": "The build should finish within 60 seconds.",
+    "query": "How long did the build take?",
+    "update": "The build finished in 44 seconds."
+  },
+  {
+    "id": "conflict",
+    "role": "Designer",
+    "action": "Two editors try to replace the same approved color.",
+    "expected": "A stale edit must not create a competing current decision.",
+    "suggestion": "Show the new decision when declining a stale change.",
+    "original": "The approved canopy color is blue.",
+    "query": "What is the current approved canopy color?",
+    "update": "The approved canopy color is now amber."
+  },
+  {
+    "id": "resume",
+    "role": "Coordinator",
+    "action": "Resume a paused task after the venues changed.",
+    "expected": "Recover the exact request, updated venue and next action at revision two.",
+    "suggestion": "Present the original request above the latest plan.",
+    "original": "Reserve a hall for the winter concert.",
+    "query": "Call the caretaker at North Hall."
+  },
+  {
+    "id": "checkpoint",
+    "role": "Operator",
+    "action": "Retry a lost save and then send a stale task update.",
+    "expected": "Replay the original receipt, reject the stale update and keep revision two intact.",
+    "suggestion": "Show a retry receipt separately from a new save.",
+    "original": "Prepare the winter supply order.",
+    "query": "Confirm the revised crate count."
+  },
+  {
+    "id": "selection",
+    "role": "Maintainer",
+    "action": "Choose between two active tasks, then close only one.",
+    "expected": "Discovery must ask for a choice, preserve the other task and refuse to reopen the finished one.",
+    "suggestion": "Use short task titles when asking which job to resume.",
+    "original": "Check the tide gauge.",
+    "query": "Replace the radio batteries."
+  }
+]
