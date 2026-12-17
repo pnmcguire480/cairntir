@@ -1,9 +1,30 @@
 # Contributing
 
-Read [ETHOS.md](ETHOS.md), the [current brief](CLAUDE.md), and the
-[plan map](plans/README.md). Keep changes focused on shared project memory.
+## Share feedback or ask for help
+
+[Open an issue](https://github.com/pnmcguire480/cairntir/issues/new/choose)
+even if this is your first installation. We'd like to hear about setup and
+upgrade problems, bugs, confusing docs, missing capabilities, suggestions
+and differences across computers, operating systems or AI assistants.
+You can skip the developer setup below. No coding experience, diagnosis,
+patch or exact reproduction is required.
+
+1. Tell us what you tried, what you expected and what happened.
+2. Add any steps you remember. If you know the Cairntir version, operating
+   system or agent host (such as Claude Code or Codex), include those too.
+   Leave anything unknown blank.
+3. If an error appeared, share only the relevant lines after removing personal
+   details. Public issues should never contain API keys, full memory databases,
+   private transcripts, vaults or unreviewed diagnostic dumps.
+
+If you find a [similar report](https://github.com/pnmcguire480/cairntir/issues),
+you can add your experience there. If you're unsure, start a new issue.
+For suspected vulnerabilities, follow [SECURITY.md](SECURITY.md) to report privately.
 
 ## Development
+
+Read [ETHOS.md](ETHOS.md), the [current brief](CLAUDE.md), and the
+[plan map](plans/README.md). Keep changes focused on shared project memory.
 
 Use Python 3.11–3.13 and [uv](https://docs.astral.sh/uv/).
 
@@ -98,7 +119,6 @@ docstrings, and Ruff formatting. Do not add dependencies without discussion.
 Never edit `lineage/`; it is attribution and read-only historical evidence.
 Keep executable commitments when retiring an old plan.
 
-Report reproducible bugs through GitHub issues. Propose features against the
-[roadmap](docs/roadmap.md) before implementing them. Security reports follow
-[SECURITY.md](SECURITY.md), not public issues. The
+Before implementing a feature, check the
+[roadmap](docs/roadmap.md). The
 [code of conduct](CODE_OF_CONDUCT.md) applies to all contributions.

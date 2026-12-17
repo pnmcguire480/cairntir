@@ -88,7 +88,17 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-12-16 (Alpha 5)
+## Last Session - 2026-12-17 (local Alpha 5 follow-up)
+
+The [local verification record](docs/release/alpha5-local-verification.md)
+separates published Alpha 5 from an unpublished wheel built from this branch.
+Two stale-first results and one duplicate score in the automated pilot led to
+explicit correction ordering and retry-safe settlement. Cache initialization,
+Windows reindex coordination, progress reporting and feedback guidance changed.
+Keep the published tag untouched. Human participation, protected evaluation,
+multi-platform and recovery evidence for the candidate remain outstanding.
+
+## Previous Session - 2026-12-16 (Alpha 5)
 
 The source, wheel, MCP server and Claude plugin now identify as 2.0.0a5.
 Workspace includes the optional Flyposter connector. Each project starts

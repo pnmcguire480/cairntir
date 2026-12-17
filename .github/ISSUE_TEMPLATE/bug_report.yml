@@ -1,62 +1,43 @@
-name: Bug Report
-description: Report a defect in Cairntir
-title: "[bug] "
+name: Get help or report a problem
+description: Ask about setup, upgrades, confusing docs, unexpected results or differences between systems.
+title: "[help] "
 labels: ["bug", "triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. Cairntir takes correctness seriously — every bug report matters.
+        Your first impression helps. No technical knowledge or exact reproduction is needed.
+        Only the first question is required. Leave unknown details blank.
+
+        This is public. Keep API keys, memory databases, private transcripts and unreviewed
+        diagnostics out of your report. [Report vulnerabilities privately](https://github.com/pnmcguire480/cairntir/security/policy).
   - type: textarea
     id: what-happened
     attributes:
-      label: What happened?
-      description: A clear description of the bug.
+      label: What did you try and what happened?
+      description: A sentence or two is enough, even if you couldn't finish installing.
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
       label: What did you expect to happen?
-    validations:
-      required: true
   - type: textarea
     id: reproduce
     attributes:
-      label: Steps to reproduce
-      placeholder: |
-        1. Run `cairntir ...`
-        2. ...
-        3. See error
-    validations:
-      required: true
+      label: Any steps you remember
   - type: input
     id: version
     attributes:
       label: Cairntir version
-      placeholder: "1.9.0"
-    validations:
-      required: true
   - type: input
-    id: python
+    id: environment
     attributes:
-      label: Python version
-      placeholder: "3.12.5"
-    validations:
-      required: true
-  - type: dropdown
-    id: os
-    attributes:
-      label: Operating system
-      options:
-        - Linux
-        - macOS
-        - Windows
-        - Other
-    validations:
-      required: true
+      label: Operating system and assistant or app
+      placeholder: "Windows 11, Codex, Python 3.12"
   - type: textarea
     id: logs
     attributes:
-      label: Relevant logs / tracebacks
+      label: Short error excerpt
+      description: Include only relevant lines after removing private details.
       render: shell

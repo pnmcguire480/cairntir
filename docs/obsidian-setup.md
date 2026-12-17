@@ -77,6 +77,10 @@ run these commands in a new folder outside the vault.
 
 **Windows PowerShell:**
 
+If the `py` launcher is unavailable, check `python --version`. If it reports
+Python 3.11, 3.12 or 3.13, use `python -m venv .venv` in place of the first
+command below. Otherwise install a supported interpreter before continuing.
+
 ```powershell
 py -3.12 -m venv .venv
 & .\.venv\Scripts\python.exe -m pip install "cairntir==1.14.1"

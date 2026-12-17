@@ -69,6 +69,19 @@ setup prints the rule and reports that step.
 Follow the [getting-started guide](docs/how-to-use.md) for configuration,
 verification, recovery, and troubleshooting.
 
+## Tell us how it went
+
+[Share feedback or ask for help](https://github.com/pnmcguire480/cairntir/issues/new/choose).
+First install or daily use, every experience level is welcome. Tell us what
+you tried, what you expected and what happened, even if setup stopped you.
+You can report a bug, confusing instructions, an upgrade problem, a missing
+feature or a difference between computers or AI assistants. No code or diagnosis
+is needed. Include your version, operating system and assistant if you know them.
+
+Issues are public. Share only short, redacted excerpts. Keep API keys, memory
+databases, private transcripts and unreviewed diagnostics out of reports.
+[Report security concerns privately](https://github.com/pnmcguire480/cairntir/security/policy).
+
 ## Use
 
 Ask your agent to remember a decision in your project's wing, then start the

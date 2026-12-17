@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cairntir · Alpha 5 for Windows</title>
+<style>
+:root{--ink:#102f32;--muted:#456366;--ivory:#f6f4ec;--paper:#fffcf6;--green:#006650;--line:#ccd3c8;--copper:#93451f;--mint:#ace1ca}*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--ivory);font:16px/1.58 "Segoe UI",system-ui,sans-serif;color:var(--ink)}header{background:var(--ink);color:var(--paper);overflow:hidden}main,footer,.wrap{max-width:1020px;margin:auto;padding:0 clamp(20px,5vw,54px)}.brand,.tag,.k{font:700 .78rem/1.4 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
+.brand,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{padding:24px 0;border-bottom:1px solid #ffffff36; color:var(--mint)}
+.hero{display:grid;grid-template-columns:1fr minmax(190px,28%);align-items:center;gap:24px;padding:52px 0 42px}
+h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance}h1{font:normal clamp(2.5rem,5.3vw,4.5rem)/1.04 Georgia,serif;letter-spacing:-.035em}h1 i{color:var(--mint)}.hero p{color:#dce8e1;margin-bottom:0;max-width:54ch}.hero svg{width:100%;display:block}
+nav{display:flex;gap:20px;flex-wrap:wrap;padding:21px 0;border-bottom:1px solid var(--line)}a{color:var(--green);text-underline-offset:4px}nav a{font-weight:600;font-size:.93rem}section{display:grid;grid-template-columns:25% minmax(0,1fr);gap:30px;padding:38px 0;border-bottom:1px solid var(--line);scroll-margin-top:12px}.tag{color:var(--copper)}h2{font:normal 2rem/1.1 Georgia,serif;margin-top:8px}h3{font-size:1.08rem}p,li{overflow-wrap:anywhere;margin:0 0 13px}ul,ol{padding-left:1.3em;margin-bottom:0}li::marker{color:var(--green);font-weight:bold}p:last-child,li:last-child{margin-bottom:0}.k{color:var(--muted);font-size:.68rem}code,pre{font: .92em/1.6 Consolas,monospace;overflow-wrap:anywhere}code{border-radius:3px;background:#e4eade;padding:2px 4px}pre{margin:12px 0 16px;padding:18px;border-radius:7px;background:#153539;color:#e7f6ed;overflow:auto;tab-size:2;white-space:pre-wrap;word-break:break-word}
+button,select{font:inherit;font-weight:600;border:1px solid var(--green);border-radius:5px;padding:6px 11px;color:var(--green);background:var(--paper);cursor:pointer}button{background:var(--green);color:#fff;min-width:103px}button:hover{background:#07493a}a:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #bb5a27;outline-offset:3px}.tip{border-left:3px solid #af5e36;padding:8px 0 8px 15px;color:var(--copper);margin-top:16px}details{border-top:1px solid var(--line);padding:14px 0 4px;margin-top:18px}summary{font-weight:bold;cursor:pointer;margin-bottom:8px}footer{padding-block:28px 48px;font-size:.87rem;color:var(--muted)}footer a{margin-right:14px}
+@media(max-width:700px){.hero,section{grid-template-columns:1fr;gap:15px}.hero{padding:35px 0}.hero svg{display:none}section{padding:27px 0}nav{gap:10px 18px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{button,nav,svg{display:none!important}header,header *{color:var(--ink)!important}pre{color:#111;border:1px solid #bbb}section{break-inside:avoid}}
+</style></head>
+<body><header><div class="wrap"><div class="brand"><span>Cairntir</span><span>Windows · Alpha 5</span></div>
+<div class="hero"><div><h1>Start with <i>one memory.</i></h1>
+<p>Save a decision, ask for it in a fresh session, then choose whether to share it with a private notebook. Cairntir keeps the store on this computer. Your AI client’s own data settings still apply.</p></div>
+<svg viewBox="0 0 260 190" aria-hidden="true" fill="none" stroke="#a9decb" stroke-width="1.5"><circle cx="144" cy="90" r="78" opacity=".32"/><circle cx="144" cy="90" r="65" opacity=".19"/><path fill="#e4b681" stroke="none" d="M142 15a14 14 0 1 0 1 0"/><path d="M38 139Q71 127 108 134T185 130T249 134M15 151Q66 137 106 148T202 142T257 148M42 163Q102 153 152 164T237 158" opacity=".65"/><g fill="#123134"><path d="M76 134Q60 121 91 113L176 109Q219 114 209 134Q137 148 76 134Z"/><path d="M91 112Q70 97 107 88L164 86Q191 88 186 103Q159 114 91 112Z"/><path d="M113 87Q99 80 116 72L154 67Q178 68 172 81Q158 91 113 87Z"/><path d="M122 66Q115 61 133 53L147 51Q162 53 156 64Z"/></g></svg></div></div></header>
+<main><nav><a href="#install">Install</a><a href="#memory">Test memory</a><a href="#vault">Obsidian</a><a href="#google">NotebookLM</a><a href="#stop">Disconnect</a></nav>
+<section id="install"><div><span class="tag">01 · Core</span><h2>Install locally</h2></div><div>
+<p>Extract the whole ZIP into a new local folder. Open PowerShell there. You’ll need 64-bit Python 3.11–3.13 and internet access for dependencies.</p>
+<p>Try <code>python --version</code>. If it shows a supported version, keep <strong>python</strong> selected. This works without the <code>py</code> launcher. If you use that launcher instead, run <code>py -0p</code> and select an installed version below. If neither works, install a supported Python and reopen PowerShell.</p>
+<div class="row"><label>Interpreter <select id="version"><option>python</option><option>py -3.11</option><option>py -3.12</option><option>py -3.13</option></select></label><button id="copy">Copy steps</button></div>
+<pre id="cmd">&amp; {
+    $ErrorActionPreference = 'Stop'
+    if ((Test-Path .venv) -or (Test-Path pilot-home)) { throw 'Extract the kit into a fresh folder first.' }
+    if (-not (Test-Path .\cairntir-2.0.0a5-py3-none-any.whl -PathType Leaf)) { throw 'Open PowerShell in the extracted kit folder.' }
+    python -I -c "import sys, struct; sys.exit(0 if sys.version_info[:2] in ((3,11),(3,12),(3,13)) and struct.calcsize('P') == 8 else 1)"
+    if ($LASTEXITCODE -ne 0) { throw 'Choose 64-bit Python 3.11, 3.12 or 3.13.' }
+    python -I -m venv .venv
+    if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
+    .\.venv\Scripts\python.exe -m pip install .\cairntir-2.0.0a5-py3-none-any.whl
+    if ($LASTEXITCODE -ne 0) { throw 'Installation failed. Check the pip error above.' }
+    $env:CAIRNTIR_HOME = Join-Path $PWD "pilot-home"
+    .\.venv\Scripts\cairntir.exe version
+    if ($LASTEXITCODE -ne 0) { throw 'Cairntir could not report its version.' }
+    (Resolve-Path .\.venv\Scripts\cairntir-mcp.exe).Path
+    (Resolve-Path .\.venv\Scripts\python.exe).Path
+    $env:CAIRNTIR_HOME
+}</pre>
+<p>Look for <code>cairntir 2.0.0a5</code> and three full paths. Keep them for the next steps. The environment variable above applies only to this PowerShell window. Enter the third path explicitly in your AI client.</p>
+<p class="tip">Use a fresh store for the trial. Keep this folder outside a synced vault. Your home computer’s memories, accounts and browser sessions are separate.</p></div></section>
+<section id="memory"><div><span class="tag">02 · Recall</span><h2>Check the loop</h2></div><div>
+<p>In your AI client, add a local <strong>stdio MCP server</strong>. Use the first printed path as its command, leave arguments empty and set its <code>CAIRNTIR_HOME</code> environment variable to the third path. Restart the client. The first use can download the embedding model.</p>
+<p>Start a new conversation and try this request.</p>
+<pre>Use cairntir_remember to save “The test lighthouse uses an ultramarine lens.” in wing lighthouse, room design. Give me the saved drawer ID.</pre>
+<p>Wait for the receipt. In a separate chat with that same server, try the next request.</p>
+<pre>Use cairntir_recall in wing lighthouse. What color lens did we choose? Cite the drawer ID.</pre>
+<p>Expect <strong>ultramarine</strong> and the same ID. Automatic Code Mode is available on the normal server. If you get no result, check that both sessions use the same server and home.</p>
+</div></section>
+<section id="vault"><div><span class="tag">03 · Optional</span><h2>Open in Obsidian</h2></div><div>
+<ol><li>Use a fresh local vault in Obsidian desktop 1.13.7 or later. Close it and copy the entire <code>cairntir-workspace</code> folder from this kit into <code>.obsidian\plugins\</code> inside the vault. Keep the <code>fly_sync</code> subfolder.</li>
+<li>Reopen the vault and enable <strong>Cairntir Workspace</strong> in Community plugins. Use the second printed path for Python, the third for Cairntir home, and <code>lighthouse</code> for Wing.</li>
+<li>Press <strong>Ctrl + P</strong>, run <strong>Cairntir Workspace: Refresh workspace</strong> and open the memory under <code>cairntir-sync/memory</code>. Use the correction command to preserve the original if you change a decision.</li></ol>
+</div></section>
+<section id="google"><div><span class="tag">04 · Optional</span><h2>Connect a notebook</h2></div><div>
+<p>The Windows connector is included. The separate Windows <strong>Flyposter + Agents</strong> app requires its own installation and Google sign-in. Without it, you can still curate all four files locally. Use only information you’re allowed to share with Google.</p>
+<p class="tip">On a managed PC, check that your organization allows the app, the plugin’s PowerShell helper and the transfer to Google. If Windows blocks a script, keep using local study files and ask your administrator for an approved installation.</p>
+<ol><li>Complete Flyposter setup including the Node connector. In Windows user environment variables, set <code>CAIRNTIR_FLYPOSTER_HOME</code> to the trusted app folder containing <code>launch.ps1</code> and <code>lib.ps1</code>. Restart Obsidian. Open Flyposter + Agents and check the Google account.</li>
+<li>On a current note, choose <strong>Add current memory to local NotebookLM study</strong>. Choose <strong>Open local NotebookLM folder</strong> and review all four files, including cited history.</li>
+<li>In Flyposter create an empty <a href="https://notebook.google.com/">Google notebook</a> with restricted, owner-only access. Use <strong>Connect and sync personal NotebookLM via Flyposter</strong> in Obsidian and paste its direct URL. Confirm only after reviewing the project and destination.</li>
+<li>Wait for the four-source confirmation. Ask the notebook which lens color the test lighthouse uses. Future additions and removals you approve in Workspace sync automatically. Answers stay in Google.</li></ol>
+<details><summary>What happens when a transfer stops?</summary><p>Check the Flyposter profile, sign-in and sharing settings. Keep the notebook dedicated to these files. Select <strong>Sync personal NotebookLM now via Flyposter</strong> to check again. An interrupted first transfer may still leave a connection active. Preserve the local sync receipts. Missing or conflicting evidence stops replacement.</p><p>The adapter expects the English notebook interface. If Google changes its controls, verify the files in the notebook before retrying. The browser checks source revision markers. It cannot prove a byte-for-byte copy of Google’s text rendering.</p></details>
+</div></section>
+<section id="stop"><div><span class="tag">05 · Recovery</span><h2>Stop safely</h2></div><div><p>Choose <strong>Disconnect personal NotebookLM</strong> to stop future uploads. Existing copies remain in Google. To end the trial, disable the plugin, restore the previous MCP server settings and restart your client. Keep the pilot home with its receipts until you decide what to retain.</p><p>Alpha 5 is an experimental GitHub preview. This kit includes the Cairntir core, the Workspace plugin and its adapter. Flyposter, Obsidian and Completion Djinn are separate applications.</p></div></section>
+<section id="feedback"><div><span class="tag">06 · Feedback</span><h2>How did it go?</h2></div><div>
+<p><a href="https://github.com/pnmcguire480/cairntir/issues/new/choose">Ask for help or share feedback</a> even if setup stopped you. Tell us what you tried, what you expected and what happened. Include your Windows version and AI client if you know them. No code or diagnosis is needed.</p>
+<p>Issues are public. Share only short, redacted excerpts. Keep keys, memory databases, private transcripts and diagnostic dumps private. <a href="https://github.com/pnmcguire480/cairntir/security/policy">Report security concerns privately.</a></p></div></section>
+</main><footer><a href="https://github.com/pnmcguire480/cairntir/releases/tag/alpha-2.0.0a5">Release files</a><a href="https://github.com/pnmcguire480/cairntir/blob/alpha-2.0.0a5/ALPHA.md">Preview limits</a><a href="https://github.com/pnmcguire480/cairntir/issues/198">Field test</a> Core 2.0.0a5 · fa5b298cca</footer>
+<script>
+const el = id => document.getElementById(id);
+const base = el("cmd").textContent;
+el("version").onchange = () => {
+  el("cmd").textContent = base.replaceAll("python -I", el("version").value + " -I");
+  el("copy").textContent = "Copy steps";
+};
+el("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(el("cmd").textContent);
+    el("copy").textContent = "Copied";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(el("cmd"));
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    el("copy").textContent = "Press Ctrl+C";
+  }
+};
+</script></body></html>

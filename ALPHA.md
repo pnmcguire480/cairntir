@@ -9,11 +9,23 @@ replacement, duplicate prevention and disconnecting.
 
 ## Install the core in a separate environment
 
-Use Python 3.11, 3.12 or 3.13. On Windows run these commands from the extracted kit.
-Choose a new empty folder for this trial. The default stable package remains on PyPI.
+Use 64-bit Python 3.11, 3.12 or 3.13. Extract the Windows kit to a new folder
+and open PowerShell there. The default stable package remains on PyPI.
+
+Run `python --version` first. If it shows a supported version, create the
+environment with the command below. If only the Windows launcher works,
+run `py -0p` to list installed interpreters and substitute
+`py -3.12 -m venv .venv` for Python 3.12, adjusting the version as needed.
+If neither works, install a supported Python before continuing.
 
 ```powershell
-py -3.12 -m venv .venv
+python -m venv .venv
+```
+
+Continue only after the environment was created successfully. Stop if any
+command fails. The commands below use the new environment directly.
+
+```powershell
 .\.venv\Scripts\python.exe -m pip install .\cairntir-2.0.0a5-py3-none-any.whl
 $env:CAIRNTIR_HOME = Join-Path $PWD "pilot-home"
 .\.venv\Scripts\cairntir.exe version
@@ -110,4 +122,8 @@ Q08 is complete against its original criterion: "Known-bad behavior falsifies th
 
 E22 is complete against its original criterion. A second physical machine (the work PC, not Patrick's own) acquired the model into an empty cache and produced the same five file hashes and the same identity as the home machine, and refused a one-byte model change (receipts dated 3 and 4 November 2026 on commit 5015aa9d, and again on 10 November 2026 on the 1.13.0 release commit 3b02538f, all 18 checks passing). This does not cover upgrade/restore/rollback or any other feature on that machine. Protected evaluator custody is a separate open release gate. [The portable 35-item register](docs/alpha-roadmap.json) retains every item; local proof archives and machine-specific paths are excluded from this branch.
 
-Report the alpha version, host/OS, minimal reproduction and observed versus expected behavior when opening an issue. Do not upload private memory stores, vaults or authentication files.
+[Tell us how it went](https://github.com/pnmcguire480/cairntir/issues/new/choose)
+even if installation stopped early. Include your alpha version, operating
+system and host if known, what you expected and what happened. Share only a
+short, redacted excerpt. Keep keys, memory databases, vaults, private transcripts
+and diagnostic dumps private. Follow [SECURITY.md](SECURITY.md) for vulnerabilities.

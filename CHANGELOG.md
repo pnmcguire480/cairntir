@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Retrying the same MCP settlement now returns the earlier observation. Calibration
+  leaves disputed or retracted evidence out of the score and keeps the originals.
+- When both versions are among recall hits, current or latest questions prefer the
+  verified end of a visible, unbranched MCP correction chain. The response distinguishes
+  the latest revision from a superseded record. This does not infer which claim is true.
+- Coordinating clients now respect an exclusive reindex maintenance period. The
+  command reports phases, elapsed time and bounded progress on stderr (#179, #180).
+  Stop older clients and direct SQLite tools before maintenance.
+- Recognize the shared blob cache layout used by Hugging Face Hub 1.33 while
+  retaining asset checks. Give actionable setup and MCP diagnostics for an
+  unavailable embedding model (#186).
+- Welcome first-time reports in the guides and issue forms. The Windows pilot
+  guide also covers Python installations without the py launcher (#181).
+
 ## [2.0.0a5] - 2026-12-16
 
 ### Added

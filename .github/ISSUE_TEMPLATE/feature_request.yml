@@ -1,33 +1,26 @@
-name: Feature Request
-description: Suggest an idea for Cairntir
-title: "[feat] "
+name: Share feedback or suggest an idea
+description: Tell us what worked, what was missing or what would make Cairntir easier to use.
+title: "[feedback] "
 labels: ["enhancement", "triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Before proposing a feature, please re-read `docs/concept.md`. Cairntir is deliberately minimal — we say no to most features. Please argue for *why* this one serves the north star (killing cross-chat amnesia).
+        Feedback from every experience level is welcome. No code or solution is required.
+        This is public. Keep API keys, memory databases, private transcripts and unreviewed
+        diagnostics out of your report. [Report vulnerabilities privately](https://github.com/pnmcguire480/cairntir/security/policy).
   - type: textarea
     id: problem
     attributes:
-      label: What problem does this solve?
-      description: Describe the pain point. Not the feature yet — the pain.
+      label: What would you like us to know?
+      description: Share your experience or tell us what you wanted to do.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed solution
-    validations:
-      required: true
-  - type: textarea
-    id: alternatives
+      label: What would help?
+  - type: input
+    id: environment
     attributes:
-      label: Alternatives considered
-  - type: textarea
-    id: north-star
-    attributes:
-      label: How does this serve the north star?
-      description: The north star is killing cross-chat amnesia. How does this feature advance it?
-    validations:
-      required: true
+      label: Cairntir version, operating system and assistant, if known

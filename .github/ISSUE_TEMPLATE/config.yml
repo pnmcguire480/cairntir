@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/pnmcguire480/cairntir/security/policy
+    about: Follow SECURITY.md to contact the maintainers privately.
   - name: Documentation
     url: https://pnmcguire480.github.io/cairntir/
-    about: Read the docs before filing an issue.
+    about: Find setup and troubleshooting guides.
   - name: Discussions
     url: https://github.com/pnmcguire480/cairntir/discussions
     about: Ask a question or start a discussion.

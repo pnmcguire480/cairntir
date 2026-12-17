@@ -228,5 +228,9 @@ That is the North Star. Details live in the repository README.
   on a Cursor-only machine. Cursor and Qwen still got wired.
 - **Wrong Python / venv.** `cairntir init --user --force --host all`.
 
-File a bug at
-[github.com/pnmcguire480/cairntir/issues](https://github.com/pnmcguire480/cairntir/issues).
+[Ask for help or share feedback](https://github.com/pnmcguire480/cairntir/issues/new/choose)
+even if installation stopped partway through. Describe what you tried, what
+you expected and what happened. Add your operating system, host and version
+if known. Unknown details are fine. Share only short, redacted excerpts.
+Keep keys, memory databases, transcripts and diagnostic dumps private.
+[Report vulnerabilities privately](https://github.com/pnmcguire480/cairntir/security/policy).
