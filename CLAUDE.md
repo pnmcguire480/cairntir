@@ -88,15 +88,19 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-12-17 (local Alpha 5 follow-up)
+## Last Session - 2026-12-17 (Alpha 5 cross-platform follow-up)
 
 The [local verification record](docs/release/alpha5-local-verification.md)
 separates published Alpha 5 from an unpublished wheel built from this branch.
 Two stale-first results and one duplicate score in the automated pilot led to
 explicit correction ordering and retry-safe settlement. Cache initialization,
 Windows reindex coordination, progress reporting and feedback guidance changed.
-Keep the published tag untouched. Human participation, protected evaluation,
-multi-platform and recovery evidence for the candidate remain outstanding.
+The first local follow-up passed ten synthetic journeys on each of Windows,
+Linux and macOS. A separate Decision Replay test then found an inflated
+score. The revised wheel preserves both experiments and gives neutral retry
+receipts. Its 125 focused tests passed. Check the latest agnosticBOX and CI
+runs on this branch before drawing conclusions about that wheel. Human
+participation and protected evaluation remain open. Keep the tag untouched.
 
 ## Previous Session - 2026-12-16 (Alpha 5)
 

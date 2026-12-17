@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  WHEEL_SHA256: 4a6eee9d355b674c0e1fbc43ea3775d15009fb7420668d017ee973ec35b1965f
+  WHEEL_SHA256: 735452a87a9d0581bc2f16157273757165efb8e9a97f3e6ded19884b3db8b25a
   UV_PYTHON: "3.12"
   CAIRNTIR_DISABLE_UPDATE_CHECK: "1"
   CAIRNTIR_DISABLE_AUTOREGISTER: "1"
@@ -69,5 +69,44 @@ jobs:
         with:
           name: agnosticbox-${{ matrix.os }}
           path: evidence/*.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Rehearse schema 7 and 8 upgrades and cold restores
+        run: uv run --no-project --python 3.12 python -I -B .github/agnosticbox/run.py --upgrades
+      - name: Retain synthetic upgrade and recovery checks
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: migration-${{ matrix.os }}
+          path: migration/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+  shared-cache:
+    name: Linux ARM64 shared cache
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: fixed-wheel
+          path: wheel
+      - name: Exercise issue 186 on native ARM with a cold Hugging Face cache
+        run: |
+          echo "$WHEEL_SHA256  wheel/cairntir-2.0.0a5-py3-none-any.whl" | sha256sum --check
+          uv venv --python 3.12.3 wheel/.venv
+          uv export --locked --no-dev --no-emit-project --no-hashes --quiet -o wheel/locked.txt
+          printf '%s\n' 'huggingface-hub==1.33.0' 'hf-xet==1.6.0' 'click==8.4.2' > wheel/cache-overrides.txt
+          uv pip install --python wheel/.venv/bin/python --only-binary :all: --overrides wheel/cache-overrides.txt -r wheel/locked.txt wheel/*.whl
+          uv pip check --python wheel/.venv/bin/python
+          wheel/.venv/bin/python -E -s -B .github/agnosticbox/arm_cache.py
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: arm-cache
+          path: arm-cache.json
           if-no-files-found: error
           retention-days: 14

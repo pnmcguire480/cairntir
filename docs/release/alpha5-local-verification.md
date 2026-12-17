@@ -1,13 +1,30 @@
 # Alpha 5 follow-up · 17 December 2026
 
-**Stable release status — BLOCKED.** This is a local engineering assessment of
-a Windows test build. No tag, release, package publication or volunteer report
-was created. The two builds both report 2.0.0a5. Identify them by SHA-256.
+**Stable release status — BLOCKED.** No tag, release, package publication or
+volunteer report was created. All builds report 2.0.0a5. Identify them by SHA-256.
 
 | Build | Wheel SHA-256 |
 | --- | --- |
 | [Published Alpha 5](https://github.com/pnmcguire480/cairntir/releases/tag/alpha-2.0.0a5) | `0f4e67946a0cae9ae59c5c8fc26992bd2d96e7e2b6459f6eda72cc8f5ced1887` |
 | Local follow-up | `4a6eee9d355b674c0e1fbc43ea3775d15009fb7420668d017ee973ec35b1965f` |
+| Replay fix | `735452a87a9d0581bc2f16157273757165efb8e9a97f3e6ded19884b3db8b25a` |
+
+## Cross-platform follow-up
+
+The [native run](https://github.com/pnmcguire480/cairntir/actions/runs/50126130016)
+passed ten synthetic journeys on each of Ubuntu, Windows and macOS with the
+first follow-up wheel. Windows and WSL also exercised 1.12.4 and 1.14.2,
+including cold restore of a separate copy of the reindex backup.
+
+An additional test reproduced an inflated calibration score after a failed
+experiment and a successful Decision Replay. The revised wheel counts both
+outcomes (50%) and avoids asserting a verdict on a retried settlement.
+The focused 125-test selection passed on Windows. Consult the latest
+[native checks](https://github.com/pnmcguire480/cairntir/actions/workflows/agnosticbox.yml)
+and [CI](https://github.com/pnmcguire480/cairntir/actions/workflows/ci.yml)
+for the revision being reviewed. The synthetic recovery test checks original
+fields, semantic recall and rollback from a backup. It does not rehearse on
+a real vault. The earlier local evidence below belongs to the first follow-up.
 
 ## What changed in a fresh session
 
