@@ -115,7 +115,7 @@ function assess(test, record) {
 const records = cases.map(t => JSON.parse(fs.readFileSync(path.resolve('evidence', t.id + '.json'), 'utf8')));
 const scores = cases.map((t, i) => {
   const raw = records[i];
-  if (raw.id !== t.id || raw.wheel !== process.env.WHEEL_SHA256 || raw.version !== '2.0.0a5' ||
+  if (raw.id !== t.id || raw.wheel !== process.env.WHEEL_SHA256 || raw.version !== '2.0.0' ||
       raw.driver !== hash(driver) || raw.fixtures !== hash(path.join(__dirname, 'cairntir.json'))) {
     throw new Error('Unexpected case or subject identity for ' + t.id);
   }

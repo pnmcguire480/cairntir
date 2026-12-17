@@ -17,7 +17,7 @@ def check(condition, message):
         raise RuntimeError(message)
 
 
-wheel = Path(sys.prefix).parent / "cairntir-2.0.0a5-py3-none-any.whl"
+wheel = Path(sys.prefix).parent / "cairntir-2.0.0-py3-none-any.whl"
 sha = verify_install(wheel)
 check(sha == os.environ["WHEEL_SHA256"], "candidate changed")
 check(platform.system() == "Linux" and platform.machine() == "aarch64", "expected Linux ARM64")

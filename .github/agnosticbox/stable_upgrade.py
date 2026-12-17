@@ -27,7 +27,7 @@ from cairntir_mcp import server, verify_install
 HERE = Path(__file__).resolve().parent
 KIT = Path(os.environ.get("CAIRNTIR_ALPHA_HOME", HERE.parents[1] / "cairntir-alpha5")).resolve()
 EXE = Path("Scripts/python.exe" if os.name == "nt" else "bin/python")
-CANDIDATE = "735452a87a9d0581bc2f16157273757165efb8e9a97f3e6ded19884b3db8b25a"
+CANDIDATE = "3f2099d65be79338bd9d293844236529c8642b9405a16079b6c2c8898f414364"
 # The two published PyPI wheels whose storage formats are under test.
 STABLE = {
     "1.14.2": (8, "4e47d8b84396deb78071e145587c1703dad5305b382a71df909d1226a16ccfc5"),
@@ -173,7 +173,7 @@ def rehearse(args, root, report):
                          dict(env, CAIRNTIR_HOME=str(target)))
         info = json.loads(result.stdout)
         check(info["wheel"] == (pinned if stable else CANDIDATE), "different wheel executed")
-        check(info["version"] == (args.stable if stable else "2.0.0a5"), "version mismatch")
+        check(info["version"] == (args.stable if stable else "2.0.0"), "version mismatch")
         info["db"] = snapshot(target / "cairntir.db", extra=name == "after")
         phases[name] = info
         return info["db"]
@@ -216,11 +216,11 @@ def rehearse(args, root, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stable", choices=STABLE, default="1.14.2")
-    parser.add_argument("--wheel", type=Path, default=KIT / "readiness/cairntir-2.0.0a5-py3-none-any.whl")
-    parser.add_argument("--python", type=Path, default=KIT / "readiness/.venv" / EXE)
+    parser.add_argument("--wheel", type=Path, default=KIT / "v2-staged/cairntir-2.0.0-py3-none-any.whl")
+    parser.add_argument("--python", type=Path, default=KIT / "v2-staged/.venv" / EXE)
     parser.add_argument("--models", type=Path, default=KIT / "kit/pilot-home/models")
     parser.add_argument("--output", type=Path,
-                        default=HERE / "out/platforms" / f"readiness-upgrade-{platform.system().lower()}")
+                        default=HERE / "out/platforms" / f"v2-upgrade-{platform.system().lower()}")
     args = parser.parse_args()
     # Keep the interpreter symlink, which selects the candidate venv on POSIX.
     args.python = args.python.absolute()

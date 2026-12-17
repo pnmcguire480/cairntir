@@ -14,7 +14,7 @@ def run(*args):
 
 root = Path.cwd()
 here = Path(__file__).resolve().parent
-wheel = root / "wheel/cairntir-2.0.0a5-py3-none-any.whl"
+wheel = root / "wheel/cairntir-2.0.0-py3-none-any.whl"
 sha = hashlib.sha256(wheel.read_bytes()).hexdigest()
 if sha != os.environ["WHEEL_SHA256"]:
     raise RuntimeError("Downloaded wheel differs from the reviewed artifact")

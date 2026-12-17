@@ -172,7 +172,7 @@ if __name__ == "__main__":
     models, output = (Path(path).resolve() for path in sys.argv[1:3])
     output.mkdir(parents=True, exist_ok=True)
     spec = Path(__file__).with_name("cairntir.json")
-    wheel = Path(sys.prefix).parent / "cairntir-2.0.0a5-py3-none-any.whl"
+    wheel = Path(sys.prefix).parent / f"cairntir-{importlib.metadata.version('cairntir')}-py3-none-any.whl"
     info = dict(wheel=verify_install(wheel), version=importlib.metadata.version("cairntir"), python=platform.python_version(),
                 system=platform.platform(), driver=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 fixtures=hashlib.sha256(spec.read_bytes()).hexdigest())
