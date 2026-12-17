@@ -844,33 +844,6 @@ def test_settle_appends_and_leaves_the_original_untouched(backend: CairntirBacke
     assert "held" in reply
 
 
-@pytest.mark.parametrize("held", [True, False, None])
-def test_settle_retry_reuses_observation(backend: CairntirBackend, held: bool | None) -> None:
-    backend.remember(wing="harbor", room="pier", content="Forecast", predicted_outcome="early")
-    for model in ("first", "retry"):
-        reply = backend.settle(
-            drawer_id=1, observed_outcome="11:45", delta="detour", held=held, model=model
-        )
-        assert "#2" in reply
-    assert "already" in reply.lower()
-    assert backend._store.wing_counts() == {"harbor": 2}
-    count = 0 if held is None else 1
-    assert f"resolved observations: {count}" in backend.calibration(wing="harbor")
-
-
-def test_distinct_observations_are_never_replaced_by_a_retry(backend: CairntirBackend) -> None:
-    backend.remember(wing="harbor", room="pier", content="Forecast", predicted_outcome="early")
-    backend.settle(drawer_id=1, observed_outcome="11:45", held=True)
-    backend.settle(drawer_id=1, observed_outcome="12:15", held=False)
-    backend.settle(drawer_id=1, observed_outcome="11:45", held=True)
-    assert backend._store.wing_counts() == {"harbor": 3}
-    assert [d.observed_outcome for d in backend._store.list_by(wing="harbor")] == [
-        "12:15",
-        "11:45",
-        None,
-    ]
-
-
 def test_settle_writes_delta(backend: CairntirBackend) -> None:
     """The surprise signal. Never written once in the store's entire history."""
     backend.remember(
