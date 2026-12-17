@@ -6,6 +6,8 @@
 
 - Retrying the same MCP settlement now returns the earlier observation. Calibration
   leaves disputed or retracted evidence out of the score and keeps the originals.
+  Decision Replay preserves the score of each completed experiment. Replaying
+  an individual settlement confirms its receipt without deciding a dispute.
 - When both versions are among recall hits, current or latest questions prefer the
   verified end of a visible, unbranched MCP correction chain. The response distinguishes
   the latest revision from a superseded record. This does not infer which claim is true.

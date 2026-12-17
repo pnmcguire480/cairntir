@@ -36,7 +36,11 @@ def test_distinct_observations_are_never_replaced_by_a_retry(backend: CairntirBa
     backend.remember(wing="harbor", room="pier", content="Forecast", predicted_outcome="early")
     backend.settle(drawer_id=1, observed_outcome="11:45", held=True)
     backend.settle(drawer_id=1, observed_outcome="12:15", held=False)
-    backend.settle(drawer_id=1, observed_outcome="11:45", held=True)
+    for outcome, verdict, number in (("11:45", True, 2), ("12:15", False, 3)):
+        reply = backend.settle(drawer_id=1, observed_outcome=outcome, held=verdict)
+        assert f"already recorded as drawer #{number}" in reply
+        assert "The prediction" not in reply
+    assert "resolved observations: 0" in backend.calibration(wing="harbor")
     assert backend._store.wing_counts() == {"harbor": 3}
     assert [d.observed_outcome for d in backend._store.list_by(wing="harbor")] == [
         "12:15",

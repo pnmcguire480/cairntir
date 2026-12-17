@@ -40,6 +40,20 @@ def calibration_report(store: Store, *, wing: str) -> CalibrationReport:
     # account still makes a result disputed. Never pick a winner by row order.
     prediction_by_id = {drawer.id: drawer for drawer in predictions if drawer.id is not None}
     counts = Counter(drawer.supersedes_id for drawer in drawers if drawer.supersedes_id is not None)
+    # Decision Replay attaches a fresh reason.predict to the previous observation.
+    # A new experiment preserves the old score. Any other successor (including
+    # a withdrawal alongside a replay) still invalidates that observation.
+    invalidated = {
+        child.supersedes_id
+        for child in drawers
+        if child.supersedes_id is not None
+        and not (
+            child.metadata.get("source") == "reason.predict"
+            and (child.claim or "").strip()
+            and (child.predicted_outcome or "").strip()
+            and child.observed_outcome is None
+        )
+    }
     observations = []
     for drawer in drawers:
         target = drawer.supersedes_id
@@ -48,7 +62,7 @@ def calibration_report(store: Store, *, wing: str) -> CalibrationReport:
         original = prediction_by_id.get(target)
         if (
             original is not None
-            and drawer.id not in counts
+            and drawer.id not in invalidated
             and drawer.room == original.room
             and drawer.claim == original.claim
             and drawer.predicted_outcome == original.predicted_outcome

@@ -438,7 +438,7 @@ class CairntirBackend:
                     return (
                         f"Observation already recorded as drawer #{prior.id} "
                         f"(ref={_drawer_ref(prior)}) for prediction #{drawer_id}. "
-                        f"The prediction {self._verdict_phrase(verdict)}. No new drawer written."
+                        "No new drawer written."
                     )
             saved = self._store.add(observation, model=model)
         reply = (
