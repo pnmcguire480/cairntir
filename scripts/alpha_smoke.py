@@ -40,7 +40,9 @@ def main():
     from cairntir.mcp.server import _tool_specs, build_server
     from cairntir.memory.taxonomy import Drawer
 
-    version = "2.0.0a5"
+    version = tomllib.loads((args.source / "pyproject.toml").read_text(encoding="utf-8"))[
+        "project"
+    ]["version"]
     _check(
         Path(cairntir.__file__).resolve().is_relative_to(target),
         "Alpha smoke check failed at original line 31",
@@ -49,10 +51,9 @@ def main():
         cairntir.__version__ == importlib.metadata.version("cairntir") == version,
         "Alpha smoke check failed at original line 32",
     )
-    project = tomllib.loads((args.source / "pyproject.toml").read_text(encoding="utf-8"))
     plugin = json.loads((args.source / ".claude-plugin/plugin.json").read_bytes())
     _check(
-        project["project"]["version"] == plugin["version"] == version,
+        plugin["version"] == version,
         "Alpha smoke check failed at original line 35",
     )
     _check(plugin["commands"] == "./commands", "Alpha smoke check failed at original line 36")

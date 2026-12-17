@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### 2.0.0 candidate · 2026-12-17
+
+- Resume an acknowledged task from a fresh session using its ID and revision.
+  Inspect the original evidence, distinguish current corrections from earlier
+  decisions and keep each recorded outcome available for review.
+- Keep persistent maintenance leases under a dedicated lock directory.
+  A closed database can be copied without carrying a maintenance sidecar.
+
 ### Fixed
 
 - Retrying the same MCP settlement now returns the earlier observation. Calibration
@@ -152,8 +160,6 @@ release after the two-minor warning window, rather than requiring a MAJOR bump.
 `2.0.0` is reserved for a revolutionary change in what Cairntir is. See
 [docs/release-cadence.md](docs/release-cadence.md) and
 [docs/deprecation-policy.md](docs/deprecation-policy.md).
-
-## [Unreleased]
 
 ## [1.12.4] - 2026-10-02
 

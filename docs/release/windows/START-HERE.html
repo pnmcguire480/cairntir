@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cairntir · Alpha 5 for Windows</title>
+<title>Cairntir · 2.0.0 candidate for Windows</title>
 <style>
 :root{--ink:#102f32;--muted:#456366;--ivory:#f6f4ec;--paper:#fffcf6;--green:#006650;--line:#ccd3c8;--copper:#93451f;--mint:#ace1ca}*{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--ivory);font:16px/1.58 "Segoe UI",system-ui,sans-serif;color:var(--ink)}header{background:var(--ink);color:var(--paper);overflow:hidden}main,footer,.wrap{max-width:1020px;margin:auto;padding:0 clamp(20px,5vw,54px)}.brand,.tag,.k{font:700 .78rem/1.4 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
@@ -12,7 +12,7 @@ nav{display:flex;gap:20px;flex-wrap:wrap;padding:21px 0;border-bottom:1px solid 
 button,select{font:inherit;font-weight:600;border:1px solid var(--green);border-radius:5px;padding:6px 11px;color:var(--green);background:var(--paper);cursor:pointer}button{background:var(--green);color:#fff;min-width:103px}button:hover{background:#07493a}a:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #bb5a27;outline-offset:3px}.tip{border-left:3px solid #af5e36;padding:8px 0 8px 15px;color:var(--copper);margin-top:16px}details{border-top:1px solid var(--line);padding:14px 0 4px;margin-top:18px}summary{font-weight:bold;cursor:pointer;margin-bottom:8px}footer{padding-block:28px 48px;font-size:.87rem;color:var(--muted)}footer a{margin-right:14px}
 @media(max-width:700px){.hero,section{grid-template-columns:1fr;gap:15px}.hero{padding:35px 0}.hero svg{display:none}section{padding:27px 0}nav{gap:10px 18px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{button,nav,svg{display:none!important}header,header *{color:var(--ink)!important}pre{color:#111;border:1px solid #bbb}section{break-inside:avoid}}
 </style></head>
-<body><header><div class="wrap"><div class="brand"><span>Cairntir</span><span>Windows · Alpha 5</span></div>
+<body><header><div class="wrap"><div class="brand"><span>Cairntir</span><span>Windows · 2.0.0 candidate</span></div>
 <div class="hero"><div><h1>Start with <i>one memory.</i></h1>
 <p>Save a decision, ask for it in a fresh session, then choose whether to share it with a private notebook. Cairntir keeps the store on this computer. Your AI client’s own data settings still apply.</p></div>
 <svg viewBox="0 0 260 190" aria-hidden="true" fill="none" stroke="#a9decb" stroke-width="1.5"><circle cx="144" cy="90" r="78" opacity=".32"/><circle cx="144" cy="90" r="65" opacity=".19"/><path fill="#e4b681" stroke="none" d="M142 15a14 14 0 1 0 1 0"/><path d="M38 139Q71 127 108 134T185 130T249 134M15 151Q66 137 106 148T202 142T257 148M42 163Q102 153 152 164T237 158" opacity=".65"/><g fill="#123134"><path d="M76 134Q60 121 91 113L176 109Q219 114 209 134Q137 148 76 134Z"/><path d="M91 112Q70 97 107 88L164 86Q191 88 186 103Q159 114 91 112Z"/><path d="M113 87Q99 80 116 72L154 67Q178 68 172 81Q158 91 113 87Z"/><path d="M122 66Q115 61 133 53L147 51Q162 53 156 64Z"/></g></svg></div></div></header>
@@ -24,12 +24,12 @@ button,select{font:inherit;font-weight:600;border:1px solid var(--green);border-
 <pre id="cmd">&amp; {
     $ErrorActionPreference = 'Stop'
     if ((Test-Path .venv) -or (Test-Path pilot-home)) { throw 'Extract the kit into a fresh folder first.' }
-    if (-not (Test-Path .\cairntir-2.0.0a5-py3-none-any.whl -PathType Leaf)) { throw 'Open PowerShell in the extracted kit folder.' }
+    if (-not (Test-Path .\cairntir-2.0.0-py3-none-any.whl -PathType Leaf)) { throw 'Open PowerShell in the extracted kit folder.' }
     python -I -c "import sys, struct; sys.exit(0 if sys.version_info[:2] in ((3,11),(3,12),(3,13)) and struct.calcsize('P') == 8 else 1)"
     if ($LASTEXITCODE -ne 0) { throw 'Choose 64-bit Python 3.11, 3.12 or 3.13.' }
     python -I -m venv .venv
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
-    .\.venv\Scripts\python.exe -m pip install .\cairntir-2.0.0a5-py3-none-any.whl
+    .\.venv\Scripts\python.exe -m pip install .\cairntir-2.0.0-py3-none-any.whl
     if ($LASTEXITCODE -ne 0) { throw 'Installation failed. Check the pip error above.' }
     $env:CAIRNTIR_HOME = Join-Path $PWD "pilot-home"
     .\.venv\Scripts\cairntir.exe version
@@ -38,7 +38,7 @@ button,select{font:inherit;font-weight:600;border:1px solid var(--green);border-
     (Resolve-Path .\.venv\Scripts\python.exe).Path
     $env:CAIRNTIR_HOME
 }</pre>
-<p>Look for <code>cairntir 2.0.0a5</code> and three full paths. Keep them for the next steps. The environment variable above applies only to this PowerShell window. Enter the third path explicitly in your AI client.</p>
+<p>Look for <code>cairntir 2.0.0</code> and three full paths. Keep them for the next steps. The environment variable above applies only to this PowerShell window. Enter the third path explicitly in your AI client.</p>
 <p class="tip">Use a fresh store for the trial. Keep this folder outside a synced vault. Your home computer’s memories, accounts and browser sessions are separate.</p></div></section>
 <section id="memory"><div><span class="tag">02 · Recall</span><h2>Check the loop</h2></div><div>
 <p>In your AI client, add a local <strong>stdio MCP server</strong>. Use the first printed path as its command, leave arguments empty and set its <code>CAIRNTIR_HOME</code> environment variable to the third path. Restart the client. The first use can download the embedding model.</p>
@@ -62,11 +62,11 @@ button,select{font:inherit;font-weight:600;border:1px solid var(--green);border-
 <li>Wait for the four-source confirmation. Ask the notebook which lens color the test lighthouse uses. Future additions and removals you approve in Workspace sync automatically. Answers stay in Google.</li></ol>
 <details><summary>What happens when a transfer stops?</summary><p>Check the Flyposter profile, sign-in and sharing settings. Keep the notebook dedicated to these files. Select <strong>Sync personal NotebookLM now via Flyposter</strong> to check again. An interrupted first transfer may still leave a connection active. Preserve the local sync receipts. Missing or conflicting evidence stops replacement.</p><p>The adapter expects the English notebook interface. If Google changes its controls, verify the files in the notebook before retrying. The browser checks source revision markers. It cannot prove a byte-for-byte copy of Google’s text rendering.</p></details>
 </div></section>
-<section id="stop"><div><span class="tag">05 · Recovery</span><h2>Stop safely</h2></div><div><p>Choose <strong>Disconnect personal NotebookLM</strong> to stop future uploads. Existing copies remain in Google. To end the trial, disable the plugin, restore the previous MCP server settings and restart your client. Keep the pilot home with its receipts until you decide what to retain.</p><p>Alpha 5 is an experimental GitHub preview. This kit includes the Cairntir core, the Workspace plugin and its adapter. Flyposter, Obsidian and Completion Djinn are separate applications.</p></div></section>
+<section id="stop"><div><span class="tag">05 · Recovery</span><h2>Stop safely</h2></div><div><p>Choose <strong>Disconnect personal NotebookLM</strong> to stop future uploads. Existing copies remain in Google. To end the trial, disable the plugin, restore the previous MCP server settings and restart your client. Keep the pilot home with its receipts until you decide what to retain.</p><p>This is an unpublished 2.0.0 test build. Use disposable data only. This kit includes the Cairntir core, the Workspace plugin and its adapter. Flyposter, Obsidian and Completion Djinn are separate applications.</p></div></section>
 <section id="feedback"><div><span class="tag">06 · Feedback</span><h2>How did it go?</h2></div><div>
 <p><a href="https://github.com/pnmcguire480/cairntir/issues/new/choose">Ask for help or share feedback</a> even if setup stopped you. Tell us what you tried, what you expected and what happened. Include your Windows version and AI client if you know them. No code or diagnosis is needed.</p>
 <p>Issues are public. Share only short, redacted excerpts. Keep keys, memory databases, private transcripts and diagnostic dumps private. <a href="https://github.com/pnmcguire480/cairntir/security/policy">Report security concerns privately.</a></p></div></section>
-</main><footer><a href="https://github.com/pnmcguire480/cairntir/releases/tag/alpha-2.0.0a5">Release files</a><a href="https://github.com/pnmcguire480/cairntir/blob/alpha-2.0.0a5/ALPHA.md">Preview limits</a><a href="https://github.com/pnmcguire480/cairntir/issues/198">Field test</a> Core 2.0.0a5 · fa5b298cca</footer>
+</main><footer><a href="https://github.com/pnmcguire480/cairntir/releases/tag/alpha-2.0.0a5">Earlier Alpha 5 files</a><a href="https://github.com/pnmcguire480/cairntir/blob/alpha-2.0.0a5/ALPHA.md">Preview limits</a><a href="https://github.com/pnmcguire480/cairntir/issues/198">Field test</a> Core 2.0.0 · Test build</footer>
 <script>
 const el = id => document.getElementById(id);
 const base = el("cmd").textContent;

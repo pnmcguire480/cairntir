@@ -1,5 +1,18 @@
 # Cairntir
 
+**Cairntir 2.0.0 · Unpublished test build**
+
+Resume a project in a fresh AI session with the original request, the latest
+saved decisions and the next step. Keep the source text and review corrections
+without losing the history. Cairntir stores this evidence locally and exposes
+it to compatible clients through MCP. A client must actually save a checkpoint
+for another session to recover it.
+
+Use a separate Python environment and a disposable home for this candidate.
+Keep existing stores backed up. The Workspace connector, creative workflows
+and learning tools remain in preview. The links below point to the earlier
+Alpha 5 build. The candidate has no release tag or PyPI installation yet.
+
 **[Download Cairntir 2.0 Alpha 5](https://github.com/pnmcguire480/cairntir/releases/tag/alpha-2.0.0a5)** · [Windows kit](https://github.com/pnmcguire480/cairntir/releases/download/alpha-2.0.0a5/Cairntir-Alpha-5-Windows.zip)
 
 Extract the kit and open **START-HERE.html**. It contains the core wheel, Cairntir Workspace for Obsidian and the connector for an existing Flyposter + Agents installation. Personal NotebookLM delivery is off until you connect a private notebook for a project. [Installation and limits](ALPHA.md).
@@ -27,7 +40,7 @@ Cairntir stores decisions, facts, unfinished work, and outcomes as verbatim
 *drawers* in a SQLite database you own. A budgeted handoff restores complete
 drawers across sessions; semantic and file-anchored recall find deeper evidence.
 
-GitHub preview **2.0.0a5** · Stable **1.14.2**. See [feature status](ALPHA.md) and [changelog](CHANGELOG.md).
+Candidate **2.0.0** · GitHub preview **2.0.0a5** · Published stable **1.14.2**. See [feature status](ALPHA.md) and [changelog](CHANGELOG.md).
 Published downloads are on
 [PyPI](https://pypi.org/project/cairntir/) and
 [GitHub Releases](https://github.com/pnmcguire480/cairntir/releases).

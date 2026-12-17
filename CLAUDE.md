@@ -5,7 +5,7 @@ Patrick McGuire (@pnmcguire480). License: MIT. Python 3.11–3.13.
 
 ## Current state
 
-Source version: **2.0.0a5** for GitHub prerelease `alpha-2.0.0a5`.
+Source version: **2.0.0** staged for testing only. The latest GitHub preview is `alpha-2.0.0a5`.
 The stable line remains on PyPI. Read [ALPHA.md](ALPHA.md) before installing or claiming feature
 readiness; it defines the supported preview and every remaining release gate.
 Use a separate virtual environment, disposable store and pilot vault.
@@ -88,7 +88,16 @@ the production installation as an incidental build step.
 - [BrainStormer lineage](docs/lineage/brainstormer.md) and
   [MemPalace lineage](docs/lineage/mempalace.md)
 
-## Last Session - 2026-12-17 (Alpha 5 cross-platform follow-up)
+## Last Session - 2026-12-17 (unpublished 2.0.0 candidate)
+
+The [Alpha 5 rehearsal](https://github.com/pnmcguire480/cairntir/actions/runs/50128084658)
+passed 30 MCP scenarios, six cold restores and the ARM64 shared-cache test.
+The broader source suite caught a maintenance sidecar beside cold databases.
+The corrected implementation keeps persistent leases in a separate lock
+directory. Check the 2.0.0 workflow results independently. The earlier
+evidence applies only to that earlier build. No stable tag or publication.
+
+## Previous Session - 2026-12-17 (Alpha 5 cross-platform follow-up)
 
 The [local verification record](docs/release/alpha5-local-verification.md)
 separates published Alpha 5 from an unpublished wheel built from this branch.
