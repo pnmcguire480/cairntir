@@ -14,7 +14,7 @@ from cairntir.errors import MCPError
 from cairntir.memory.store import DrawerStore
 from cairntir.memory.taxonomy import Drawer
 from cairntir.prompt_safety import assess_memory_content
-from cairntir.recall_selection import RecallSelection
+from cairntir.recall_selection import RecallSelection, prefer_latest_corrections
 
 
 def _render(payload: dict[str, Any]) -> str:
@@ -83,6 +83,8 @@ def recall_bounded(
     candidates = len(hits)
     if selection:
         hits = selection.select(store, hits, indices)
+    else:
+        prefer_latest_corrections(store, query, hits, indices)
     review = []
     eligible = []
     for drawer, distance in hits:

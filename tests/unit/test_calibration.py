@@ -65,6 +65,25 @@ def test_calibration_counts_resolved_unresolved_and_uncertainty(tmp_path: Path) 
     assert "unresolved predictions: 1" in rendered
 
 
+@pytest.mark.parametrize("second", [True, False, None])
+def test_existing_duplicate_or_disputed_observations_stay_open(
+    tmp_path: Path, second: bool | None
+) -> None:
+    with DrawerStore(tmp_path / "legacy.db", HashEmbeddingProvider(dimension=16)) as store:
+        backend = CairntirBackend(store)
+        backend.remember(wing="port", room="pier", content="Expect rain", predicted_outcome="rain")
+        backend.settle(drawer_id=1, observed_outcome="rain", held=True)
+        first = store.get(2)
+        assert first is not None
+        # Recreate earlier stored evidence without using the retry-safe writer.
+        meta = {} if second is None else {"success": second}
+        store.add(first.model_copy(update={"id": None, "metadata": meta}))
+        report = calibration_report(store, wing="port")
+        assert (report.predictions, report.resolved, report.unresolved) == (1, 0, 1)
+        assert report.success_rate is None
+        assert store.wing_counts() == {"port": 3}
+
+
 def test_calibration_denominator_moves_after_a_settle(tmp_path: Path) -> None:
     """MCP settlements must reach calibration (defect B).
 

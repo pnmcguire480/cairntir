@@ -120,6 +120,18 @@ def test_retraction_does_not_leave_a_successful_outcome(store: DrawerStore) -> N
         assert "prediction_state" not in json.loads(backend.get(drawer_id=key))
 
 
+def test_retry_requires_room_write_scope(store: DrawerStore) -> None:
+    from cairntir.access import AccessDenied
+
+    CairntirBackend(store).settle(drawer_id=1, observed_outcome="result", held=False)
+    token = issue_grant(
+        store, scopes=[{"wing": "atlas", "drawer_ids": [1, 2]}], capabilities=["read", "write"]
+    )
+    scoped = CairntirBackend(bind_grant(store, token))
+    with pytest.raises(AccessDenied):
+        scoped.settle(drawer_id=1, observed_outcome="result", held=False)
+
+
 def test_partial_grant_never_discloses_settlement(store: DrawerStore) -> None:
     CairntirBackend(store).settle(drawer_id=1, observed_outcome="result", held=False)
     grant = issue_grant(store, scopes=[{"wing": "atlas", "drawer_ids": [1]}], capabilities=["read"])

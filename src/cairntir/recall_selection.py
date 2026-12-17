@@ -60,6 +60,29 @@ def infer_selection(query: str) -> dict[str, str] | None:
     return None
 
 
+def prefer_latest_corrections(
+    store: DrawerStore,
+    query: str,
+    hits: list[tuple[Drawer, float]],
+    indices: dict[str, CurrentnessIndex],
+) -> None:
+    """Swap only related, already returned hits when asked for the latest version."""
+    if not re.search(r"\b(?:current|latest)\b", query, re.I) or re.search(
+        r"\b(?:previous|old|history|historical|superseded|not|before)\b", query, re.I
+    ):
+        return
+    positions = {row.id: n for n, (row, _) in enumerate(hits)}
+    for n, (row, _) in enumerate(hits):
+        if row.id is None:
+            continue
+        if row.wing not in indices:
+            indices[row.wing] = currentness_index(store, wing=row.wing)
+        latest = indices[row.wing].corrections.get(row.id)
+        if latest is not None and (position := positions.get(latest, -1)) > n:
+            hits[n], hits[position] = hits[position], hits[n]
+            positions[latest], positions[row.id] = n, position
+
+
 @dataclass(frozen=True)
 class RecallSelection:
     """Push a validated 'where' into recall before choosing full bodies or spending budget."""

@@ -36,11 +36,26 @@ def calibration_report(store: Store, *, wing: str) -> CalibrationReport:
         for drawer in drawers
         if drawer.predicted_outcome is not None and drawer.observed_outcome is None
     ]
-    observations = [
-        drawer
-        for drawer in drawers
-        if drawer.observed_outcome is not None and isinstance(drawer.metadata.get("success"), bool)
-    ]
+    # Count the whole family before checking verdicts. A second, unscored
+    # account still makes a result disputed. Never pick a winner by row order.
+    prediction_by_id = {drawer.id: drawer for drawer in predictions if drawer.id is not None}
+    counts = Counter(drawer.supersedes_id for drawer in drawers if drawer.supersedes_id is not None)
+    observations = []
+    for drawer in drawers:
+        target = drawer.supersedes_id
+        if target is None or counts[target] != 1 or not (drawer.observed_outcome or "").strip():
+            continue
+        original = prediction_by_id.get(target)
+        if (
+            original is not None
+            and drawer.id not in counts
+            and drawer.room == original.room
+            and drawer.claim == original.claim
+            and drawer.predicted_outcome == original.predicted_outcome
+            and drawer.metadata.get("settles", target) == target
+            and isinstance(drawer.metadata.get("success"), bool)
+        ):
+            observations.append(drawer)
     resolved_prediction_ids = {
         drawer.supersedes_id for drawer in observations if drawer.supersedes_id is not None
     }
@@ -53,7 +68,6 @@ def calibration_report(store: Store, *, wing: str) -> CalibrationReport:
     failed = len(observations) - confirmed
     rate = confirmed / len(observations) if observations else None
     low, high = _wilson_interval(confirmed, len(observations))
-    prediction_by_id = {drawer.id: drawer for drawer in predictions if drawer.id is not None}
     masses = [
         prediction_by_id[prediction_id].belief_mass
         for prediction_id in resolved_prediction_ids

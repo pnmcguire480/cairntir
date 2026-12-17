@@ -62,7 +62,7 @@ from cairntir.prompt_safety import (
     render_memory_evidence,
 )
 from cairntir.provenance import WriteProvenance
-from cairntir.recall_selection import RecallSelection
+from cairntir.recall_selection import RecallSelection, prefer_latest_corrections
 from cairntir.skills import load_skill
 from cairntir.transcript import (
     DEFAULT_RECOVERY_BUDGET_CHARS,
@@ -402,21 +402,45 @@ class CairntirBackend:
         if prediction.metadata.get(ANCHORS_KEY):
             metadata[ANCHORS_KEY] = prediction.metadata[ANCHORS_KEY]
 
-        saved = self._store.add(
-            Drawer(
-                wing=prediction.wing,
-                room=prediction.room,
-                content=body,
-                layer=prediction.layer,
-                metadata=metadata,
-                claim=prediction.claim,
-                predicted_outcome=prediction.predicted_outcome,
-                observed_outcome=observed_outcome,
-                delta=delta if has_delta else None,
-                supersedes_id=drawer_id,
-            ),
-            model=model,
+        observation = Drawer(
+            wing=prediction.wing,
+            room=prediction.room,
+            content=body,
+            layer=prediction.layer,
+            metadata=metadata,
+            claim=prediction.claim,
+            predicted_outcome=prediction.predicted_outcome,
+            observed_outcome=observed_outcome,
+            delta=delta if has_delta else None,
+            supersedes_id=drawer_id,
         )
+        from cairntir.access import ScopedStore
+
+        # Serialize lookup and append across MCP clients. A lost reply cannot
+        # turn a retry into another vote. Differing observations remain evidence.
+        with self._store.transaction():
+            if isinstance(self._store, ScopedStore):
+                # A retry must satisfy the same room grant as a fresh append.
+                self._store._creation(observation)
+            for prior, _ in self._store.reference_family(drawer_id):
+                if (
+                    prior.supersedes_id == drawer_id
+                    and prior.wing == prediction.wing
+                    and prior.room == prediction.room
+                    and prior.content == body
+                    and prior.metadata.get("settles") == drawer_id
+                    and prior.metadata.get("success") is verdict
+                    and prior.observed_outcome == observation.observed_outcome
+                    and prior.delta == observation.delta
+                    and prior.id is not None
+                    and not is_withheld(derivation_status(self._store, prior.id))
+                ):
+                    return (
+                        f"Observation already recorded as drawer #{prior.id} "
+                        f"(ref={_drawer_ref(prior)}) for prediction #{drawer_id}. "
+                        f"The prediction {self._verdict_phrase(verdict)}. No new drawer written."
+                    )
+            saved = self._store.add(observation, model=model)
         reply = (
             f"Settled drawer #{drawer_id}: the prediction {self._verdict_phrase(verdict)}. "
             f"Observation stored as drawer #{saved.id} (ref={_drawer_ref(saved)}), "
@@ -561,6 +585,8 @@ class CairntirBackend:
             hits = selection.select(self._store, hits, indices)
             if any(not index.scan_complete for index in indices.values()):
                 note += " Limited visibility prevents a complete classification."
+        else:
+            prefer_latest_corrections(self._store, query, hits, indices)
         if not hits:
             if selection:
                 return f"No verified matches for {query!r}. {note}"

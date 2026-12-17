@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -32,6 +34,7 @@ class CurrentnessIndex:
     _predictions: dict[int, Drawer]
     _successors: dict[int, list[Drawer]]
     _prior_outcomes: dict[int, dict[str, Any]]
+    corrections: dict[int, int]
 
     def _eligible(self, drawer: Drawer) -> bool:
         if drawer.id is None or assess_memory_content(drawer.content).suspicious:
@@ -80,13 +83,50 @@ class CurrentnessIndex:
         """Add stable identity, saved date and a conservative currentness label."""
         if drawer.id is None or drawer.wing != self.wing:
             raise RetrievalError("decision evidence is outside the currentness index")
+        correction = {}
+        if drawer.id in self.corrections:
+            correction["correction_state"] = (
+                "latest" if self.corrections[drawer.id] == drawer.id else "superseded"
+            )
         return {
             "saved_at": drawer.created_at.isoformat(),
+            **correction,
             "portable_identity": self._store.portable_identity(drawer.id),
             "currentness": self._labels.get(drawer.id, "unresolved"),
             "supersedes_id": drawer.supersedes_id,
             **self._prediction_fields(drawer),
         }
+
+
+def _corrections(index: CurrentnessIndex, rows: dict[int, Drawer]) -> None:
+    """Certify a latest revision within one explicit chain, never across unrelated facts."""
+    successors = Counter(row.supersedes_id for row in rows.values())
+    for key, leaf in rows.items():
+        if key in successors or "agent_correction" not in leaf.metadata:
+            continue
+        chain = [key]
+        child = leaf
+        while (parent := child.supersedes_id) is not None:
+            source = rows.get(parent)
+            if source is None or successors[parent] != 1 or child.room != source.room:
+                break
+            provenance = index._store.get_provenance(chain[-1])
+            if (
+                provenance is None
+                or provenance.capture_path != "mcp.correct"
+                or not index._eligible(child)
+                or child.metadata.get("agent_correction")
+                != {
+                    "source_sha256": hashlib.sha256(source.content.encode()).hexdigest(),
+                    "source_identity": index._store.portable_identity(parent),
+                }
+            ):
+                break
+            chain.append(parent)
+            child = source
+        else:
+            if len(chain) > 1 and index._eligible(child):
+                index.corrections.update(dict.fromkeys(chain, key))
 
 
 def currentness_index(
@@ -135,6 +175,9 @@ def currentness_index(
         from cairntir.learning import prior_outcomes
 
         history = prior_outcomes(store, wing, drawers, predictions.keys() - descendants.keys())
-    return CurrentnessIndex(
-        store, wing, labels, complete, reason, predictions, descendants, history
+    index = CurrentnessIndex(
+        store, wing, labels, complete, reason, predictions, descendants, history, {}
     )
+    if complete:
+        _corrections(index, by_id)
+    return index
