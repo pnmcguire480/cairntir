@@ -596,7 +596,7 @@ def _discard_stale_reindex_temporaries(path: Path) -> None:
 
 @contextmanager
 def _store_lease(path: Path, *, exclusive: bool = False, read_only: bool = False) -> Iterator[None]:
-    """Coordinate clients and replacement with SQLite locks on a stable empty sibling.
+    """Keep per-store SQLite leases in the database directory's lock namespace.
 
     Locking the live database itself would leave an open handle at Windows
     replacement time. Never unlink the lease file, even when idle: two
@@ -604,12 +604,20 @@ def _store_lease(path: Path, *, exclusive: bool = False, read_only: bool = False
     the transaction. Snapshot-only readers must not create files.
     """
     source = path.resolve()
-    marker = source.with_name(f".{source.name}.maintenance")
+    # A cold store must stand alone without a new database sidecar. Keep the
+    # locks beside the stores in a separate directory so all users of a given
+    # path coordinate even if their home and temp directories differ.
+    directory = source.parent / ".cairntir-locks"
+    marker = directory / f"{source.name}.lease"
+    if directory.resolve() != directory or marker.is_symlink():
+        raise MemoryStoreError("invalid reindex maintenance lease path")
     if read_only and not marker.exists():
         yield
         return
     with ExitStack() as stack:
         try:
+            if not read_only:
+                directory.mkdir(exist_ok=True)
             lease = (
                 sqlite3.connect(f"{marker.as_uri()}?mode=ro", uri=True, timeout=0)
                 if read_only
@@ -619,7 +627,7 @@ def _store_lease(path: Path, *, exclusive: bool = False, read_only: bool = False
             lease.execute("BEGIN EXCLUSIVE" if exclusive else "BEGIN")
             # BEGIN is deferred until the first actual read.
             lease.execute("PRAGMA schema_version").fetchone()
-        except sqlite3.Error as exc:
+        except (OSError, sqlite3.Error) as exc:
             if getattr(exc, "sqlite_errorcode", None) in (
                 sqlite3.SQLITE_BUSY,
                 sqlite3.SQLITE_LOCKED,

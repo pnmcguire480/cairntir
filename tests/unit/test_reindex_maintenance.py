@@ -33,6 +33,24 @@ def seed(home: Path, count: int = 1) -> Path:
     return db
 
 
+def test_cold_store_is_portable_and_independent_of_other_store_leases(tmp_path: Path) -> None:
+    original = seed(tmp_path)
+    assert {p.name for p in tmp_path.iterdir() if p.is_file()} == {original.name}
+    copy = tmp_path / "standalone" / "copy.db"
+    copy.parent.mkdir()
+    copy.write_bytes(original.read_bytes())
+    provider = HashEmbeddingProvider(dimension=32)
+    with DrawerStore(copy, provider, read_only=True) as snapshot:
+        assert snapshot.get(1).content == "private drawer 0"
+    assert list(copy.parent.iterdir()) == [copy]
+    second = original.with_name("other.db")
+    second.write_bytes(copy.read_bytes())
+    with DrawerStore(original, provider):
+        assert reindex_database(second, provider).drawer_count == 1
+        with pytest.raises(MemoryStoreError, match="maintenance"):
+            reindex_database(original, provider)
+
+
 def test_active_clients_refuse_maintenance_before_backup_and_retry(
     tmp_cairntir_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
