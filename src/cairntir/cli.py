@@ -23,6 +23,7 @@ from cairntir.cost import run_context_demo
 from cairntir.errors import (
     BackupError,
     CairntirError,
+    ConfigError,
     EmbeddingError,
     MCPError,
     MemoryStoreError,
@@ -53,7 +54,6 @@ from cairntir.memory.embeddings import (
 from cairntir.memory.store import (
     SCHEMA_VERSION,
     DrawerStore,
-    backup_database,
     inspect_database_integrity,
     inspect_embedding_space,
     inspect_wing_counts,
@@ -63,6 +63,7 @@ from cairntir.memory.taxonomy import Drawer
 from cairntir.portable import export_drawers, import_drawers
 from cairntir.provenance import TrustLevel, WriteProvenance
 from cairntir.register import clear_checkpoint, ensure_registered
+from cairntir.reindex_progress import ReindexProgress
 from cairntir.transcript import (
     DEFAULT_MAX_REQUESTS,
     DEFAULT_RECOVERY_BUDGET_CHARS,
@@ -718,8 +719,6 @@ def reindex(
         typer.echo(f"cairntir: {path} does not exist.", err=True)
         raise typer.Exit(code=1)
 
-    provider = production_embedding_provider()
-
     # Preflight: load the model *before* touching the store. A reindex stamps
     # the store to the provider's vector space, and `_require_embedding_space`
     # gates both add() and search() on that stamp — so stamping a space whose
@@ -730,8 +729,12 @@ def reindex(
     # cache and the MCP server's was the original mechanism.
     cache = model_cache_dir()
     typer.echo(f"model cache: {cache}")
+    progress = ReindexProgress(lambda line: typer.echo(line, err=True))
     try:
-        dimension = provider.dimension
+        with progress.monitor():
+            progress.update("preflight / model loading")
+            provider = production_embedding_provider()
+            dimension = provider.dimension
     except EmbeddingError as exc:
         typer.echo(f"cairntir: reindex preflight failed: {exc}", err=True)
         typer.echo(
@@ -742,9 +745,12 @@ def reindex(
     typer.echo(f"model:       {embedding_space_id(provider)} (dim {dimension})")
 
     try:
-        before = inspect_embedding_space(path, provider)
+        with progress.monitor():
+            progress.update("inspection")
+            before = inspect_embedding_space(path, provider)
     except MemoryStoreError as exc:
         typer.echo(f"cairntir: reindex inspection failed: {exc}", err=True)
+        typer.echo("cairntir: check the store with 'cairntir doctor' before retrying.", err=True)
         raise typer.Exit(code=1) from exc
     typer.echo(f"current state: {before.state} — {before.detail}")
     if not yes and not typer.confirm(
@@ -758,13 +764,22 @@ def reindex(
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         backup = path.with_name(f"{path.stem}.backup-{stamp}{path.suffix}")
     try:
-        created_backup = backup_database(path, backup)
-        result = reindex_database(path, provider, batch_size=batch_size)
+        with progress.monitor():
+            progress.update("maintenance")
+            result = reindex_database(
+                path, provider, batch_size=batch_size, backup=backup, progress=progress.update
+            )
     except (EmbeddingError, MemoryStoreError, ValueError) as exc:
         typer.echo(f"cairntir: reindex failed: {exc}", err=True)
+        typer.echo(
+            f"cairntir: failed during {progress.phase}. Keep any backup, resolve the "
+            "error and retry with a new backup path.",
+            err=True,
+        )
         raise typer.Exit(code=1) from exc
 
-    typer.echo(f"backup:      {created_backup}")
+    progress.update("complete")
+    typer.echo(f"backup:      {backup}")
     typer.echo(f"drawers:     {result.drawer_count}")
     typer.echo(f"dimension:   {result.dimension}")
     typer.echo(f"space:       {result.space_id}")
@@ -2909,7 +2924,29 @@ def init_cmd(
 
     if failures:
         raise typer.Exit(code=1)
+    _warn_if_embedding_model_unavailable()
     typer.echo("restart the configured agent host(s) so they reload MCP and policy settings.")
+
+
+def _warn_if_embedding_model_unavailable() -> None:
+    """Say so when a registered host could not use memory yet.
+
+    Registration succeeds without the embedding model, and the server a host
+    starts never downloads it. This reads the local cache only: it downloads
+    nothing and writes nothing.
+    """
+    try:
+        embedding_space_id(production_embedding_provider())
+    except (EmbeddingError, ConfigError) as exc:
+        typer.echo(
+            "cairntir: registered, but the embedding model is not available yet, "
+            f"so a host cannot use memory: {exc}",
+            err=True,
+        )
+        typer.echo(
+            "cairntir: run `cairntir setup` once with network access to fetch and check it.",
+            err=True,
+        )
 
 
 def _setup_smoke_test() -> None:
@@ -3098,6 +3135,14 @@ def setup_cmd(
     except MemoryStoreError as exc:
         _emoji_fail(f"could not initialize store: {exc}")
         raise typer.Exit(code=1) from exc
+    except EmbeddingError as exc:
+        # A new store cannot be created without the embedding model.
+        _emoji_fail(f"could not initialize store: the embedding model is unavailable: {exc}")
+        _emoji_tip(
+            "Fix the model error, then run `cairntir setup` again. "
+            "Any completed host registrations are already saved."
+        )
+        raise typer.Exit(code=1) from exc
     _emoji_ok(f"store ready at {db_path()}")
 
     # ---- Step 7: pre-warm the production embedder ------------------------
@@ -3125,7 +3170,7 @@ def setup_cmd(
     _emoji_step(8, total, "Smoke test: local write + read by ID")
     try:
         _setup_smoke_test()
-    except (MemoryStoreError, RuntimeError) as exc:
+    except (MemoryStoreError, EmbeddingError, RuntimeError) as exc:
         _emoji_fail(f"smoke test failed: {exc}")
         raise typer.Exit(code=1) from exc
     _emoji_ok("local write + read round-trip passed")

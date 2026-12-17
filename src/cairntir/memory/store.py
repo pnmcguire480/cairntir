@@ -455,11 +455,10 @@ def inspect_embedding_space(
         )
     uri = f"file:{path.resolve().as_posix()}?mode=ro"
     try:
-        conn = sqlite3.connect(uri, uri=True)
-        conn.enable_load_extension(True)
-        sqlite_vec.load(conn)
-        conn.enable_load_extension(False)
-        try:
+        with _store_lease(path, read_only=True), closing(sqlite3.connect(uri, uri=True)) as conn:
+            conn.enable_load_extension(True)
+            sqlite_vec.load(conn)
+            conn.enable_load_extension(False)
             version = int(conn.execute("PRAGMA user_version").fetchone()[0])
             if version > SCHEMA_VERSION:
                 return EmbeddingSpaceStatus(
@@ -476,8 +475,6 @@ def inspect_embedding_space(
                     ),
                 )
             return _embedding_status(conn, embedder)
-        finally:
-            conn.close()
     except sqlite3.Error as exc:
         raise MemoryStoreError(f"failed to inspect embedding space at {path}: {exc}") from exc
 
@@ -488,8 +485,7 @@ def inspect_database_integrity(path: Path) -> DatabaseIntegrityStatus:
         raise MemoryStoreError(f"database does not exist at {path}")
     uri = f"file:{path.resolve().as_posix()}?mode=ro"
     try:
-        conn = sqlite3.connect(uri, uri=True)
-        try:
+        with _store_lease(path, read_only=True), closing(sqlite3.connect(uri, uri=True)) as conn:
             quick = tuple(str(row[0]) for row in conn.execute("PRAGMA quick_check").fetchall())
             foreign_keys = len(conn.execute("PRAGMA foreign_key_check").fetchall())
             if _table_exists(conn, "workflow_runs"):
@@ -501,8 +497,6 @@ def inspect_database_integrity(path: Path) -> DatabaseIntegrityStatus:
                 counts = {str(row[0]): int(row[1]) for row in rows}
             else:
                 counts = {}
-        finally:
-            conn.close()
     except sqlite3.Error as exc:
         raise MemoryStoreError(f"failed to inspect database integrity at {path}: {exc}") from exc
     started = counts.get(WorkflowState.STARTED.value, 0)
@@ -600,11 +594,58 @@ def _discard_stale_reindex_temporaries(path: Path) -> None:
             ) from exc
 
 
+@contextmanager
+def _store_lease(path: Path, *, exclusive: bool = False, read_only: bool = False) -> Iterator[None]:
+    """Coordinate clients and replacement with SQLite locks on a stable empty sibling.
+
+    Locking the live database itself would leave an open handle at Windows
+    replacement time. Never unlink the lease file, even when idle: two
+    clients could otherwise lock different inodes. Process death releases
+    the transaction. Snapshot-only readers must not create files.
+    """
+    source = path.resolve()
+    marker = source.with_name(f".{source.name}.maintenance")
+    if read_only and not marker.exists():
+        yield
+        return
+    with ExitStack() as stack:
+        try:
+            lease = (
+                sqlite3.connect(f"{marker.as_uri()}?mode=ro", uri=True, timeout=0)
+                if read_only
+                else sqlite3.connect(marker, timeout=0)
+            )
+            stack.callback(lease.close)
+            lease.execute("BEGIN EXCLUSIVE" if exclusive else "BEGIN")
+            # BEGIN is deferred until the first actual read.
+            lease.execute("PRAGMA schema_version").fetchone()
+        except sqlite3.Error as exc:
+            if getattr(exc, "sqlite_errorcode", None) in (
+                sqlite3.SQLITE_BUSY,
+                sqlite3.SQLITE_LOCKED,
+            ):
+                if exclusive:
+                    raise MemoryStoreError(
+                        "cannot start reindex maintenance: stop Cairntir clients and "
+                        "automatic restarts or wait for another reindex, then retry"
+                    ) from exc
+                raise MemoryStoreError(
+                    "reindex maintenance in progress; retry when maintenance finishes"
+                ) from exc
+            raise MemoryStoreError(f"cannot obtain reindex maintenance lease: {exc}") from exc
+        yield
+
+
+_Progress = Callable[[str, int, int], None]
+
+
 def reindex_database(
     path: Path,
     embedder: EmbeddingProvider,
     *,
     batch_size: int = 64,
+    backup: Path | None = None,
+    progress: _Progress | None = None,
 ) -> EmbeddingReindexResult:
     """Rebuild in a sidecar database and atomically replace ``path``.
 
@@ -624,6 +665,20 @@ def reindex_database(
     """
     if not path.exists():
         raise MemoryStoreError(f"cannot reindex missing database at {path}")
+    with _store_lease(path, exclusive=True):
+        try:
+            if progress:
+                progress("backup", 0, -1)
+            if backup is not None:
+                backup_database(path, backup)
+            return _rebuild_database(path, embedder, batch_size, progress)
+        except (OSError, sqlite3.Error) as exc:
+            raise MemoryStoreError(f"offline reindex failed: {exc}") from exc
+
+
+def _rebuild_database(
+    path: Path, embedder: EmbeddingProvider, batch_size: int, progress: _Progress | None
+) -> EmbeddingReindexResult:
     _discard_stale_reindex_temporaries(path)
     _checkpoint_database(path)
     temporary = path.with_name(f".{path.name}.reindex-{uuid4().hex}.tmp")
@@ -639,11 +694,16 @@ def reindex_database(
                 if int(sidecar.execute("PRAGMA user_version").fetchone()[0]) == 7:
                     sidecar.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
                     sidecar.commit()
-            with DrawerStore(temporary, embedder, backup_migrations=False) as store:
+            with DrawerStore(
+                temporary, embedder, backup_migrations=False, _reindex_copy=True
+            ) as store:
                 result = store.reindex_embeddings(
-                    batch_size=batch_size, _allow_dimension_change=True
+                    batch_size=batch_size, _allow_dimension_change=True, progress=progress
                 )
                 store.checkpoint()
+            # Keep any potentially blocking output inside the data_version guard.
+            if progress:
+                progress("replacement", 0, -1)
             after = sentinel.execute("PRAGMA data_version").fetchone()[0]
         finally:
             sentinel.close()
@@ -826,6 +886,7 @@ class DrawerStore:
         backup_migrations: bool = True,
         read_only: bool = False,
         automatic_backups: bool = False,
+        _reindex_copy: bool = False,
     ) -> None:
         """Open (or create) the store at ``db_path`` using ``embedder``.
 
@@ -848,18 +909,22 @@ class DrawerStore:
         self._read_snapshot: TemporaryDirectory[str] | None = None
         self._track_access = not read_only
         self._automatic_backups = automatic_backups and not read_only
-        self._conn = self._connect_readonly(db_path) if read_only else self._connect(db_path)
-        try:
+        with ExitStack() as opening:
+            # A private rebuild copy is already protected by the live store's lease.
+            if not _reindex_copy:
+                opening.enter_context(_store_lease(db_path, read_only=read_only))
+            self._conn = self._connect_readonly(db_path) if read_only else self._connect(db_path)
+            if self._read_snapshot is not None:
+                opening.callback(self._read_snapshot.cleanup)
+            opening.callback(self._conn.close)
             if read_only:
                 self._require_embedding_space()
-                return
-            if backup_migrations:
-                self._backup_before_migration()
-            self._init_schema()
-            self._backup_if_due()
-        except (EmbeddingError, MemoryStoreError):
-            self.close()
-            raise
+            else:
+                if backup_migrations:
+                    self._backup_before_migration()
+                self._init_schema()
+                self._backup_if_due()
+            self._lifetime = opening.pop_all()
 
     def _backup_if_due(self) -> None:
         if not self._automatic_backups:
@@ -1322,9 +1387,7 @@ class DrawerStore:
 
     def close(self) -> None:
         """Close the underlying SQLite connection."""
-        self._conn.close()
-        if self._read_snapshot is not None:
-            self._read_snapshot.cleanup()
+        self._lifetime.close()
 
     def checkpoint(self) -> None:
         """Flush this connection's WAL into the main database file."""
@@ -2068,12 +2131,14 @@ class DrawerStore:
         *,
         batch_size: int = 64,
         _allow_dimension_change: bool = False,
+        progress: _Progress | None = None,
     ) -> EmbeddingReindexResult:
         """Rebuild every vector, then atomically replace and identify the index."""
         return self._reindex_embeddings(
             batch_size=batch_size,
             allow_dimension_change=_allow_dimension_change,
             offline_schema7=False,
+            progress=progress,
         )
 
     def _reindex_embeddings(
@@ -2082,6 +2147,7 @@ class DrawerStore:
         batch_size: int,
         allow_dimension_change: bool,
         offline_schema7: bool,
+        progress: _Progress | None = None,
     ) -> EmbeddingReindexResult:
         if batch_size <= 0:
             raise ValueError(f"batch_size must be positive, got {batch_size}")
@@ -2121,6 +2187,8 @@ class DrawerStore:
             raise MemoryStoreError(f"failed to prepare embedding reindex: {exc}") from exc
 
         try:
+            if progress:
+                progress("embedding", 0, len(rows))
             for start in range(0, len(rows), batch_size):
                 batch = rows[start : start + batch_size]
                 staged = []
@@ -2149,7 +2217,11 @@ class DrawerStore:
                         "trust, valid_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         staged,
                     )
+                if progress:
+                    progress("embedding", start + len(batch), len(rows))
 
+            if progress:
+                progress("validation", 0, -1)
             generation = str(uuid4())
             with scope():
                 if requires_schema_rebuild:

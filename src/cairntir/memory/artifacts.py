@@ -6,6 +6,8 @@ import copy
 import hashlib
 import importlib.metadata
 import json
+import os
+import re
 import stat
 from pathlib import Path
 from typing import Any
@@ -32,16 +34,54 @@ def _asset_path(value: object) -> str:
     return value
 
 
-def _file_entry(root: Path, name: str) -> dict[str, Any]:
+def _is_shared_blob(path: Path, cache: Path) -> bool:
+    """Recognize a resolved Hugging Face shared payload in this cache only.
+
+    Hub 1.33 uses a versioned cache-wide store. Its Xet hash names the file,
+    but the embedding identity still depends on SHA-256 of the actual bytes.
+    """
+    store = cache / "blobs"
+    if (
+        path.parent.parent != store
+        or re.fullmatch(r"[0-9a-f]{64}", path.name) is None
+        or path.parent.name != path.name[:2]
+        or store.resolve() != store
+    ):
+        return False
+    marker = store / ".huggingface-shared-blobs"
+    if marker.is_symlink() or not marker.is_file():
+        return False
+    with marker.open("rb") as stream:
+        return stream.read(4) in (b"1\n", b"1\r\n")
+
+
+def _links_to_shared_blob(asset: Path, repository: Path, path: Path, cache: Path) -> bool:
+    """Require both Hub links, via this snapshot's own repository blob."""
+    if repository.parent != cache or not _is_shared_blob(path, cache) or not asset.is_symlink():
+        return False
+    blob = Path(os.path.abspath(asset.parent / asset.readlink()))
+    return (
+        blob.parent == repository / "blobs"
+        and blob.parent.resolve() == blob.parent
+        and blob.is_symlink()
+        and Path(os.path.abspath(blob.parent / blob.readlink())) == path
+    )
+
+
+def _file_entry(root: Path, name: str, cache: Path | None = None) -> dict[str, Any]:
     try:
         roots = [root]
         repository = root.parent.parent
-        if root.parent.name == "snapshots" and repository.name.startswith("models--"):
+        hub = root.parent.name == "snapshots" and repository.name.startswith("models--")
+        if hub:
             blobs = (repository / "blobs").resolve()
             if blobs.is_relative_to(repository):
                 roots.append(blobs)
-        path = (root / name).resolve()
-        if not any(path.is_relative_to(allowed) for allowed in roots):
+        asset = root / name
+        path = asset.resolve()
+        if not any(path.is_relative_to(allowed) for allowed in roots) and not (
+            hub and cache is not None and _links_to_shared_blob(asset, repository, path, cache)
+        ):
             raise EmbeddingError(f"embedding asset escapes its model directory: {name}")
         if not stat.S_ISREG(path.stat().st_mode):
             raise EmbeddingError(f"embedding asset is not an ordinary file: {name}")
@@ -122,7 +162,7 @@ class PinnedArtifacts:
         missing: MissingArtifactsError | None = None
         for name in names:
             try:
-                entries.append(_file_entry(self.root, name))
+                entries.append(_file_entry(self.root, name, self.cache))
             except MissingArtifactsError as exc:
                 # Absence must not mask a later invalid path/type in this snapshot.
                 missing = exc
@@ -154,5 +194,5 @@ class PinnedArtifacts:
     def verify(self) -> None:
         """Rehash immediately before loading, without resolving mutable refs again."""
         for entry in self._manifest["files"]:
-            if _file_entry(self.root, entry["path"]) != entry:
+            if _file_entry(self.root, entry["path"], self.cache) != entry:
                 raise EmbeddingError(f"pinned embedding asset changed: {entry['path']}")
