@@ -16,17 +16,23 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # The reference wheel was made on Windows. ZIP creator metadata is part
+    # of its SHA-256. All consumers still exercise these exact same bytes.
+    runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
-      - run: uv python install 3.12
-      - run: uv build --wheel --out-dir wheel
+      - run: uv python install 3.12.14
+      - run: uv build --python 3.12.14 --build-constraint .github/agnosticbox/build-constraints.txt --wheel --out-dir wheel
       - name: Require identical bytes to the Windows-tested build
-        run: echo "$WHEEL_SHA256  wheel/cairntir-2.0.0a5-py3-none-any.whl" | sha256sum -c -
+        shell: pwsh
+        run: |
+          $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath wheel/cairntir-2.0.0a5-py3-none-any.whl).Hash.ToLowerInvariant()
+          Write-Output "Candidate SHA-256 $actual"
+          if ($actual -ne $env:WHEEL_SHA256) { throw 'Wheel identity mismatch' }
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: fixed-wheel
