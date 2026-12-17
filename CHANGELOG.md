@@ -2,7 +2,12 @@
 
 ## [Unreleased]
 
-### 2.0.0 candidate · 2026-12-17
+## [2.0.0] - 2026-12-17
+
+**Unpublished candidate.** The date records preparation for review. No stable
+tag or package has been published.
+
+### Changed
 
 - Resume an acknowledged task from a fresh session using its ID and revision.
   Inspect the original evidence, distinguish current corrections from earlier
