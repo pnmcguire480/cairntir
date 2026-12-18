@@ -40,6 +40,12 @@ def _file_entry(root: Path, name: str) -> dict[str, Any]:
             blobs = (repository / "blobs").resolve()
             if blobs.is_relative_to(repository):
                 roots.append(blobs)
+            # huggingface_hub >= 1.x may deduplicate large files into a cache-level
+            # ``blobs/`` directory marked by ``.huggingface-shared-blobs``.
+            shared = (repository.parent / "blobs").resolve()
+            marker = shared / ".huggingface-shared-blobs"
+            if marker.is_file() and shared.is_relative_to(repository.parent.resolve()):
+                roots.append(shared)
         path = (root / name).resolve()
         if not any(path.is_relative_to(allowed) for allowed in roots):
             raise EmbeddingError(f"embedding asset escapes its model directory: {name}")
