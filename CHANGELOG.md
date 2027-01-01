@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- Require patched `huggingface-hub` (`>=1.29.0,<1.32`) for CVE-2026-163887 and lock 1.31.0. The temporary upper bound avoids the shared-blob cache layout introduced in 1.32.0 (see #186); the existing embedding artifact containment checks are unchanged. This updates an affected dependency, not evidence that Cairntir reaches the vulnerable PyTorch loader. (#206)
 - A connected Cairntir no longer stays silently empty when no memory policy was installed. Running any `cairntir` command registers the MCP server with Claude Code automatically, but only `cairntir init` writes the policy that tells the host to save, and the server's handshake carried no instructions. A host connected that way listed the tools, was never asked to call `cairntir_remember`, and the store kept 0 drawers with no error anywhere. The same gap applied to hosts with no file-backed policy surface at user scope (Cursor, Cline, Copilot CLI, OpenCode). The MCP `initialize` result now carries short memory-first instructions, so every host that honours server instructions is told that nothing is saved unless it calls `cairntir_remember`. When auto-registration connects Claude Code and `~/.claude/CLAUDE.md` has no complete Cairntir policy block, the CLI now says so on stderr and names `cairntir init --host claude --user`; it never writes that file itself. Found on 4 December 2026 on a Linux install whose store had stayed empty for 16 days.
 
 ## [1.14.1] - 2026-11-13
